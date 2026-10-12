@@ -47,6 +47,7 @@ export class StoreService {
   generationReport = signal<GenerationReport | null>(null);
   isGenerating = signal(false);
   sqlOperation = signal<SqlOperation>('INSERT');
+  lastGenerationDurationMs = signal<number | null>(null);
 
   tableOptions = computed(() => {
     return this.tables().map((table) => ({ id: table.id, name: table.name }));
@@ -295,6 +296,7 @@ export class StoreService {
     }
 
     this.isGenerating.set(true);
+    const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
     try {
       const response = await this.loading.track(
@@ -310,6 +312,9 @@ export class StoreService {
             locale: this.i18n.locale()
           })
       );
+
+      const endTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      this.lastGenerationDurationMs.set(Math.max(1, Math.round(endTime - startTime)));
 
       this.consumeGenerationResponse(response);
     } catch (error) {

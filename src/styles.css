@@ -714,7 +714,8 @@
     font-size: 0.6875rem;
   }
 
-  .ui-code-copy {
+  .ui-code-copy,
+  .ui-code-download {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -730,11 +731,13 @@
                 background-color var(--motion-snappy) ease;
   }
 
-  .ui-code-copy:hover {
+  .ui-code-copy:hover,
+  .ui-code-download:hover {
     transform: scale(1.04);
   }
 
-  .ui-code-copy.is-copied {
+  .ui-code-copy.is-copied,
+  .ui-code-download.is-downloaded {
     border-color: var(--app-success);
     background: var(--app-success-soft);
     color: var(--app-success);

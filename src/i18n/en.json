@@ -36,7 +36,15 @@
     "generateSql": "Generate SQL",
     "generating": "Generating...",
     "copy": "Copy",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "download": "Download .sql",
+    "downloaded": "Downloaded!",
+    "telemetryTitle": "Forge Telemetry",
+    "telemetryRows": "Records",
+    "telemetrySize": "Size",
+    "telemetryWorker": "Worker Time",
+    "noScriptYet": "No script generated yet",
+    "noScriptHint": "Click the \"Generate SQL\" button to process and crystallize statements from the configured tables."
   },
   "upload": {
     "prompt": "Drop CSV files here or click to upload",

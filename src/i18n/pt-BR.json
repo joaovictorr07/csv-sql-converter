@@ -36,7 +36,15 @@
     "generateSql": "Gerar SQL",
     "generating": "Gerando...",
     "copy": "Copiar",
-    "copied": "Copiado!"
+    "copied": "Copiado!",
+    "download": "Baixar .sql",
+    "downloaded": "Baixado!",
+    "telemetryTitle": "Telemetria da Forja",
+    "telemetryRows": "Registros",
+    "telemetrySize": "Tamanho",
+    "telemetryWorker": "Tempo no Worker",
+    "noScriptYet": "Nenhum script gerado ainda",
+    "noScriptHint": "Clique no botão \"Gerar SQL\" ao lado para processar e cristalizar as instruções a partir das tabelas configuradas."
   },
   "upload": {
     "prompt": "Solte arquivos CSV aqui ou clique para fazer upload",
