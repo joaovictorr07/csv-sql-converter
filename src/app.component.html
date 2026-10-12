@@ -1,163 +1,331 @@
 <div class="app-shell">
+  <!-- Cabeçalho Autoral da Foundry -->
   <header class="app-header">
-    <div>
-      <h1 class="app-title">{{ i18n.t('header.title') }}</h1>
-      <p class="app-subtitle">{{ i18n.t('header.subtitle') }}</p>
+    <div class="foundry-brand">
+      <div class="foundry-logo-emblem" aria-hidden="true">
+        <!-- Ícone Forja / Cadinho de Transmutação -->
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h12l2 5-8 13L4 8l2-5z" />
+          <path d="M10 8h4" />
+          <path d="m9 13 3-5 3 5" />
+        </svg>
+      </div>
+
+      <div>
+        <h1 class="app-title">{{ i18n.t('header.title') }}</h1>
+        <p class="app-subtitle">{{ i18n.t('header.subtitle') }}</p>
+      </div>
     </div>
 
-    <div class="language-control">
-      <span class="language-label">{{ i18n.t('header.languageLabel') }}</span>
-      <div class="language-options">
-        @for (locale of locales; track locale) {
-          <button
-            type="button"
-            class="language-option"
-            [class.is-active]="i18n.locale() === locale"
-            [attr.aria-pressed]="i18n.locale() === locale"
-            (click)="setLocale(locale)"
-          >
-            {{ languageLabel(locale) }}
-          </button>
+    <div class="header-actions">
+      <!-- Alternador de Tema Visual (Light Studio / Dark Crucible) -->
+      <button
+        type="button"
+        class="theme-toggle-btn"
+        [attr.aria-label]="i18n.t('header.themeToggle')"
+        [title]="theme.theme() === 'dark' ? i18n.t('header.themeDark') : i18n.t('header.themeLight')"
+        (click)="theme.toggleTheme()"
+      >
+        @if (theme.theme() === 'dark') {
+          <!-- Sol (Ativar Light) -->
+          <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/>
+          </svg>
+        } @else {
+          <!-- Lua (Ativar Dark) -->
+          <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+          </svg>
         }
+      </button>
+
+      <!-- Alternador de Idioma -->
+      <div class="language-control">
+        <span class="language-label">{{ i18n.t('header.languageLabel') }}</span>
+        <div class="language-options">
+          @for (locale of locales; track locale) {
+            <button
+              type="button"
+              class="language-option"
+              [class.is-active]="i18n.locale() === locale"
+              [attr.aria-pressed]="i18n.locale() === locale"
+              (click)="setLocale(locale)"
+            >
+              {{ languageLabel(locale) }}
+            </button>
+          }
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="grid grid-cols-1 gap-8 lg:grid-cols-3">
-    <div class="space-y-8 lg:col-span-2">
-      <section aria-labelledby="import-step-title">
-        <h2 id="import-step-title" class="step-heading">
-          <span class="step-number">1</span>
-          {{ i18n.t('steps.importData') }}
-        </h2>
+  <!-- Stepper de Navegação Cinemático -->
+  <app-pipeline-header></app-pipeline-header>
+
+  <!-- Conteúdo Dinâmico por Estágio -->
+  <main>
+    <!-- ETAPA 1: Ingestão de Matéria Bruta (Upload) -->
+    @if (pipeline.currentStep() === 1) {
+      <section class="stage-slide-enter space-y-6" aria-labelledby="step-1-heading">
+        <div class="flex items-center justify-between">
+          <h2 id="step-1-heading" class="step-heading">
+            <span class="step-number">1</span>
+            {{ i18n.t('pipeline.step1') }}
+          </h2>
+
+          @if (store.tables().length > 0) {
+            <button
+              type="button"
+              class="ui-secondary-button"
+              (click)="pipeline.goToStep(2)"
+            >
+              {{ i18n.t('pipeline.next') }} &rarr;
+            </button>
+          }
+        </div>
+
         <app-upload (filesUploaded)="onFiles($event)"></app-upload>
       </section>
+    }
 
-      @if (store.tables().length > 0) {
-        <section aria-labelledby="configure-step-title">
-          <h2 id="configure-step-title" class="step-heading">
+    <!-- ETAPA 2: Cadinho de Forja & Mapeamento -->
+    @if (pipeline.currentStep() === 2) {
+      <section class="stage-slide-enter space-y-6" aria-labelledby="step-2-heading">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 id="step-2-heading" class="step-heading">
             <span class="step-number">2</span>
-            {{ i18n.t('steps.configureTables') }}
+            {{ i18n.t('pipeline.step2') }}
           </h2>
 
-          <div class="space-y-5">
-            @for (table of store.tables(); track table.id) {
-              <app-table-config
-                [config]="table"
-                [tableOptions]="store.tableOptions()"
-                (remove)="store.removeTable($event)"
-              ></app-table-config>
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              class="ui-secondary-button"
+              (click)="pipeline.goToStep(1)"
+            >
+              &larr; {{ i18n.t('pipeline.back') }}
+            </button>
+
+            @if (store.generatedSql()) {
+              <button
+                type="button"
+                class="ui-secondary-button"
+                (click)="pipeline.goToStep(3)"
+              >
+                {{ i18n.t('pipeline.step3') }} &rarr;
+              </button>
             }
           </div>
-        </section>
-      }
-    </div>
+        </div>
 
-    <aside class="lg:col-span-1" aria-label="SQL generation">
-      <div class="space-y-5 lg:sticky lg:top-6">
-        <section class="panel panel-padded" aria-labelledby="generate-step-title">
-          <h2 id="generate-step-title" class="step-heading mb-5">
+        <div class="space-y-6">
+          @for (table of store.tables(); track table.id) {
+            <app-table-config
+              [config]="table"
+              [tableOptions]="store.tableOptions()"
+              (remove)="store.removeTable($event)"
+            ></app-table-config>
+          }
+        </div>
+
+        <!-- Barra de Ação Inferior -->
+        <div class="panel panel-padded flex items-center justify-between">
+          <button
+            type="button"
+            class="ui-secondary-button"
+            (click)="pipeline.goToStep(1)"
+          >
+            &larr; {{ i18n.t('pipeline.back') }}
+          </button>
+
+          <button
+            type="button"
+            class="ui-primary-button"
+            [disabled]="store.tables().length === 0 || store.isGenerating()"
+            (click)="onGenerate()"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+            </svg>
+            {{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- ETAPA 3: Cristalização SQL & Telemetria -->
+    @if (pipeline.currentStep() === 3) {
+      <section class="stage-slide-enter space-y-6" aria-labelledby="step-3-heading">
+        <div class="flex items-center justify-between">
+          <h2 id="step-3-heading" class="step-heading">
             <span class="step-number">3</span>
-            {{ i18n.t('steps.generate') }}
+            {{ i18n.t('pipeline.step3') }}
           </h2>
 
-          <div class="space-y-4">
-            <div>
-              <p class="field-label">{{ i18n.t('generation.sqlOperation') }}</p>
-              <div
-                class="ui-segmented"
-                role="group"
-                [attr.aria-label]="i18n.t('generation.sqlOperation')"
+          <button
+            type="button"
+            class="ui-secondary-button"
+            (click)="pipeline.goToStep(2)"
+          >
+            &larr; {{ i18n.t('pipeline.back') }}
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <!-- Coluna 1: Controles de Operação & Telemetria (1 col) -->
+          <div class="space-y-6 lg:col-span-1">
+            <div class="panel panel-padded space-y-5">
+              <div>
+                <p class="field-label">{{ i18n.t('generation.sqlOperation') }}</p>
+                <div
+                  class="ui-segmented"
+                  role="group"
+                  [attr.aria-label]="i18n.t('generation.sqlOperation')"
+                >
+                  <button
+                    type="button"
+                    class="ui-segmented-button"
+                    [class.is-active]="store.sqlOperation() === 'INSERT'"
+                    [attr.aria-pressed]="store.sqlOperation() === 'INSERT'"
+                    (click)="store.setOperation('INSERT')"
+                  >{{ i18n.t('operations.INSERT') }}</button>
+                  <button
+                    type="button"
+                    class="ui-segmented-button"
+                    [class.is-active]="store.sqlOperation() === 'UPDATE'"
+                    [attr.aria-pressed]="store.sqlOperation() === 'UPDATE'"
+                    (click)="store.setOperation('UPDATE')"
+                  >{{ i18n.t('operations.UPDATE') }}</button>
+                  <button
+                    type="button"
+                    class="ui-segmented-button"
+                    [class.is-active]="store.sqlOperation() === 'DELETE'"
+                    [attr.aria-pressed]="store.sqlOperation() === 'DELETE'"
+                    (click)="store.setOperation('DELETE')"
+                  >{{ i18n.t('operations.DELETE') }}</button>
+                </div>
+              </div>
+
+              @if (store.sqlOperation() !== 'INSERT') {
+                <p class="ui-alert ui-alert-warning">
+                  {{ i18n.t('generation.primaryKeyNote') }}
+                </p>
+              }
+
+              <button
+                type="button"
+                (click)="onGenerate()"
+                [disabled]="store.tables().length === 0 || store.isGenerating()"
+                class="ui-primary-button w-full"
               >
-                <button
-                  type="button"
-                  class="ui-segmented-button"
-                  [class.is-active]="store.sqlOperation() === 'INSERT'"
-                  [attr.aria-pressed]="store.sqlOperation() === 'INSERT'"
-                  (click)="store.setOperation('INSERT')"
-                >{{ i18n.t('operations.INSERT') }}</button>
-                <button
-                  type="button"
-                  class="ui-segmented-button"
-                  [class.is-active]="store.sqlOperation() === 'UPDATE'"
-                  [attr.aria-pressed]="store.sqlOperation() === 'UPDATE'"
-                  (click)="store.setOperation('UPDATE')"
-                >{{ i18n.t('operations.UPDATE') }}</button>
-                <button
-                  type="button"
-                  class="ui-segmented-button"
-                  [class.is-active]="store.sqlOperation() === 'DELETE'"
-                  [attr.aria-pressed]="store.sqlOperation() === 'DELETE'"
-                  (click)="store.setOperation('DELETE')"
-                >{{ i18n.t('operations.DELETE') }}</button>
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                </svg>
+                {{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }}
+              </button>
+            </div>
+
+            <!-- Painel de Telemetria de Dados -->
+            <div class="panel panel-padded space-y-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--app-text-muted)]">Telemetria de Conversão</h3>
+              
+              <div class="grid grid-cols-2 gap-3 text-center">
+                <div class="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-3">
+                  <span class="block text-xl font-extrabold text-[var(--app-text)] font-mono">{{ totalRows() }}</span>
+                  <span class="text-xs text-[var(--app-text-muted)]">Registros</span>
+                </div>
+                <div class="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-3">
+                  <span class="block text-xl font-extrabold text-[var(--app-text)] font-mono">{{ sqlSizeFormatted() }}</span>
+                  <span class="text-xs text-[var(--app-text-muted)]">Tamanho SQL</span>
+                </div>
               </div>
             </div>
 
-            @if (store.sqlOperation() !== 'INSERT') {
-              <p class="ui-alert ui-alert-warning">
-                {{ i18n.t('generation.primaryKeyNote') }}
-              </p>
+            <!-- Alertas & Validações -->
+            @if (store.runtimeGenerationError()) {
+              <div class="ui-alert ui-alert-error" role="alert">
+                {{ store.runtimeGenerationError() }}
+              </div>
             }
 
-            <button
-              type="button"
-              (click)="onGenerate()"
-              [disabled]="store.tables().length === 0 || store.isGenerating()"
-              class="ui-primary-button w-full"
-            >
-              {{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }}
-            </button>
+            @if (store.generationErrors().length > 0) {
+              <div class="ui-alert ui-alert-error" role="alert">
+                <p class="mb-2 font-bold">{{ i18n.t('validationIssues.sections.errors', { count: store.generationErrors().length }) }}</p>
+                <ul class="list-disc space-y-1 pl-5">
+                  @for (message of store.generationErrors(); track $index) {
+                    <li>{{ message }}</li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (store.generationWarnings().length > 0) {
+              <div class="ui-alert ui-alert-warning" role="status">
+                <p class="mb-2 font-bold">{{ i18n.t('validationIssues.sections.warnings', { count: store.generationWarnings().length }) }}</p>
+                <ul class="list-disc space-y-1 pl-5">
+                  @for (message of store.generationWarnings(); track $index) {
+                    <li>{{ message }}</li>
+                  }
+                </ul>
+              </div>
+            }
           </div>
 
-          @if (store.runtimeGenerationError()) {
-            <div class="ui-alert ui-alert-error mt-4" role="alert">
-              {{ store.runtimeGenerationError() }}
-            </div>
-          }
+          <!-- Coluna 2: Saída SQL Cristalizada (2 cols) -->
+          <div class="lg:col-span-2">
+            @if (store.generatedSql()) {
+              <section class="ui-code-panel" aria-label="Generated SQL">
+                <div class="ui-code-header">
+                  <div class="flex items-center gap-3">
+                    <span class="font-bold text-[var(--app-text)]">output.sql</span>
+                    <span class="telemetry-tag">{{ totalRows() }} rows</span>
+                    <span class="telemetry-tag">{{ sqlSizeFormatted() }}</span>
+                  </div>
 
-          @if (store.generationErrors().length > 0) {
-            <div class="ui-alert ui-alert-error mt-4" role="alert">
-              <p class="mb-2 font-semibold">{{ i18n.t('validationIssues.sections.errors', { count: store.generationErrors().length }) }}</p>
-              <ul class="list-disc space-y-1 pl-5">
-                @for (message of store.generationErrors(); track $index) {
-                  <li>{{ message }}</li>
-                }
-              </ul>
-            </div>
-          }
+                  <button
+                    type="button"
+                    (click)="copyToClipboard()"
+                    [disabled]="store.isGenerating()"
+                    class="ui-code-copy"
+                    [class.is-copied]="copied()"
+                  >
+                    @if (copied()) {
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                      </svg>
+                      {{ i18n.t('generation.copied') }}
+                    } @else {
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+                        <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
+                      </svg>
+                      {{ i18n.t('generation.copy') }}
+                    }
+                  </button>
+                </div>
 
-          @if (store.generationWarnings().length > 0) {
-            <div class="ui-alert ui-alert-warning mt-4" role="status">
-              <p class="mb-2 font-semibold">{{ i18n.t('validationIssues.sections.warnings', { count: store.generationWarnings().length }) }}</p>
-              <ul class="list-disc space-y-1 pl-5">
-                @for (message of store.generationWarnings(); track $index) {
-                  <li>{{ message }}</li>
-                }
-              </ul>
-            </div>
-          }
-        </section>
-
-        @if (store.generatedSql()) {
-          <section class="ui-code-panel" aria-label="Generated SQL">
-            <div class="ui-code-header">
-              <span>output.sql</span>
-              <button
-                type="button"
-                (click)="copyToClipboard()"
-                [disabled]="store.isGenerating()"
-                class="ui-code-copy disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {{ copied() ? i18n.t('generation.copied') : i18n.t('generation.copy') }}
-              </button>
-            </div>
-            <div class="ui-code-content custom-scrollbar">
-              <pre><code>{{ store.generatedSql() }}</code></pre>
-            </div>
-          </section>
-        }
-      </div>
-    </aside>
+                <div class="ui-code-content custom-scrollbar">
+                  <pre><code>{{ store.generatedSql() }}</code></pre>
+                </div>
+              </section>
+            } @else {
+              <div class="panel panel-padded flex min-h-[380px] flex-col items-center justify-center text-center">
+                <div class="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--app-primary-soft)] text-[var(--app-primary)] mb-4">
+                  <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="16 18 22 12 16 6"></polyline>
+                    <polyline points="8 6 2 12 8 18"></polyline>
+                  </svg>
+                </div>
+                <h3 class="text-base font-bold text-[var(--app-text)]">Nenhum script gerado ainda</h3>
+                <p class="mt-1 max-w-sm text-sm text-[var(--app-text-muted)]">
+                  Clique no botão "Gerar SQL" ao lado para processar e cristalizar as instruções a partir das tabelas configuradas.
+                </p>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    }
   </main>
 </div>
 

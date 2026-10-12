@@ -29,9 +29,8 @@ Essa decisão simplifica o deploy e preserva a privacidade dos dados usados na d
 
 ## Demonstração Rápida
 
-Os arquivos de exemplo ficam em [`examples/`](examples/):
-
-- [`departamentos.csv`](examples/departamentos.csv): geração SQL simples.
+- [`produtos.csv`](examples/produtos.csv): fluxo simples completo com delimitador `;`, decimais, inteiros, booleanos e chave primária.
+- [`departamentos.csv`](examples/departamentos.csv): geração SQL simples mínima.
 - [`dirbi.csv`](examples/dirbi.csv): tabela pai e filha a partir do mesmo CSV.
 - [`classificacoes-tributarias.csv`](examples/classificacoes-tributarias.csv): FK entre arquivos.
 - [`classificacoes-tributarias-invalido.csv`](examples/classificacoes-tributarias-invalido.csv): validação bloqueante de relacionamento.
@@ -62,6 +61,18 @@ Roteiro sugerido:
 ![Configuração pai e filha](docs/assets/03-parent-child-config.png)
 
 ## Casos De Uso Documentados
+
+### CSV Completo de Produtos (Delimitador ;, Múltiplos Tipos e UPDATE)
+
+Use `produtos.csv` para demonstrar todas as funcionalidades do fluxo simples:
+
+- Delimitador `;` com detecção automática.
+- Tabela SQL renomeada para `tb_produtos`.
+- Tipagem completa: `preco_unitario` (decimal), `estoque_qtd` (inteiro), `em_promocao` (booleano formatado como `TRUE/FALSE`).
+- Renomeação de coluna (`em_promocao` -> `promocao_ativa`).
+- Exclusão de coluna (`notas_auditoria` desmarcada para não constar no SQL).
+- Habilitação de ID automático iniciando em `1001`.
+- Seleção de PK (`codigo_sku`) e alternância imediata entre `INSERT` e `UPDATE` (com geração da cláusula `WHERE` correspondente).
 
 ### CSV Simples Para INSERT
 
@@ -249,17 +260,22 @@ Validação manual recomendada:
 - Confirmar FK entre arquivos.
 - Confirmar que o CSV inválido bloqueia a geração e preserva o último SQL válido.
 
-## Capturas Para Portfólio
+## Capturas e Gravações Para Portfólio
 
-As imagens em `docs/assets/` foram geradas a partir do app rodando localmente:
+Os materiais em `docs/assets/` foram gerados a partir do app:
 
+- `demo-produtos-fluxo-simples.webm`: vídeo demonstrativo do fluxo simples completo com `produtos.csv`.
 - `01-upload.png`: tela inicial com mensagem de processamento local.
 - `02-simple-sql.png`: SQL simples gerado a partir de `departamentos.csv`.
 - `03-parent-child-config.png`: configuração pai/filha de `dirbi.csv`.
 - `04-external-fk.png`: relacionamento entre `dirbi.csv` e `classificacoes-tributarias.csv`.
 - `05-validation-error.png`: erro bloqueante preservando o último SQL válido.
 
-Para LinkedIn, um GIF curto deve focar no fluxo principal: importar CSV, ajustar relacionamento, gerar SQL e mostrar uma validação bloqueante.
+Para regravar a demonstração automatizada a qualquer momento:
+
+```bash
+npm run record:demo
+```
 
 ## Licença
 

@@ -5,7 +5,21 @@
   "header": {
     "title": "Conversor de CSV para SQL",
     "subtitle": "Gere scripts SQL simples e relacionais diretamente no navegador, sem enviar seus CSVs para servidor.",
-    "languageLabel": "Idioma"
+    "languageLabel": "Idioma",
+    "themeToggle": "Alternar tema visual",
+    "themeDark": "Modo Forja (Dark)",
+    "themeLight": "Modo Estúdio (Light)"
+  },
+  "pipeline": {
+    "step1": "Ingestão",
+    "step1Caption": "Matéria bruta CSV",
+    "step2": "Cadinho de Forja",
+    "step2Caption": "Esquema e tipos",
+    "step3": "Cristalização SQL",
+    "step3Caption": "Script final e telemetria",
+    "back": "Voltar",
+    "next": "Avançar para forja",
+    "recordsLoaded": "{{count}} arquivo(s) carregado(s)"
   },
   "languages": {
     "pt-BR": "Português (Brasil)",

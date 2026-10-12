@@ -1,0 +1,6 @@
+codigo_sku;nome_produto;categoria;preco_unitario;estoque_qtd;em_promocao;notas_auditoria
+SKU-1001;Teclado Mecânico RGB;Periféricos;249,90;45;true;revisado estoque central
+SKU-1002;Mouse Sem Fio Ergonômico;Periféricos;129,50;80;false;lote novo
+SKU-1003;Monitor UltraWide 29;Monitores;1199,00;15;true;promocao black friday
+SKU-1004;Headset Gamer 7.1;Áudio;349,99;30;true;embalagem premium
+SKU-1005;Suporte Articulado a Gás;Acessórios;189,00;60;false;fornecedor nacional

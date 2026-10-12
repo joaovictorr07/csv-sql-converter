@@ -5,7 +5,21 @@
   "header": {
     "title": "CSV to SQL Converter",
     "subtitle": "Generate simple and relational SQL scripts directly in the browser without sending CSVs to a server.",
-    "languageLabel": "Language"
+    "languageLabel": "Language",
+    "themeToggle": "Toggle visual theme",
+    "themeDark": "Foundry Mode (Dark)",
+    "themeLight": "Studio Mode (Light)"
+  },
+  "pipeline": {
+    "step1": "Ingestion",
+    "step1Caption": "Raw CSV data",
+    "step2": "Crucible & Schema",
+    "step2Caption": "Types & mappings",
+    "step3": "SQL Crystallization",
+    "step3Caption": "Output & telemetry",
+    "back": "Back",
+    "next": "Proceed to forge",
+    "recordsLoaded": "{{count}} file(s) loaded"
   },
   "languages": {
     "pt-BR": "Portuguese (Brazil)",

@@ -28,10 +28,10 @@ import { ColumnValueType } from '../types/column-value-type';
             class="ui-checkbox"
           >
           <div class="flex flex-col">
-            <h3 class="text-lg font-semibold text-slate-900">{{ config().name }}</h3>
+            <h3 class="text-lg font-bold text-[var(--app-text)]">{{ config().name }}</h3>
             <div class="flex items-center gap-2">
-              <span class="text-xs text-slate-500">{{ i18n.t('tableConfig.rows', { count: config().data.length }) }}</span>
-              <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-600">{{ i18n.t('tableConfig.columns', { count: config().columns.length }) }}</span>
+              <span class="text-xs text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.rows', { count: config().data.length }) }}</span>
+              <span class="rounded border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-xs text-[var(--app-text-muted)] font-mono">{{ i18n.t('tableConfig.columns', { count: config().columns.length }) }}</span>
             </div>
           </div>
         </div>
@@ -41,7 +41,7 @@ import { ColumnValueType } from '../types/column-value-type';
       </div>
 
       <div class="subpanel mb-5 p-4">
-        <h4 class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-600">{{ i18n.t('tableConfig.parsingSettings') }}</h4>
+        <h4 class="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.parsingSettings') }}</h4>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label [attr.for]="'delimiter-' + config().id" class="field-label">{{ i18n.t('tableConfig.delimiter') }}</label>
@@ -164,12 +164,17 @@ import { ColumnValueType } from '../types/column-value-type';
           (click)="toggleParentCols()"
         >
           <span>{{ i18n.t('tableConfig.parentColumnMapping') }}</span>
-          <span class="text-xs">{{ i18n.t('tableConfig.columnMappingSelected', { count: countIncluded(config().parentMappings) }) }}</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.columnMappingSelected', { count: countIncluded(config().parentMappings) }) }}</span>
+            <svg class="h-4 w-4 transition-transform duration-200" [class.rotate-180]="showParentCols()" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+            </svg>
+          </div>
         </button>
 
-        @if (showParentCols()) {
-          <div class="ui-accordion-content custom-scrollbar max-h-60 overflow-x-auto overflow-y-auto p-3 sm:max-h-72">
-            <div class="mb-2 grid min-w-[500px] grid-cols-12 gap-2 px-1 text-xs font-semibold text-slate-500">
+        <div class="ui-accordion-grid" [class.is-open]="showParentCols()">
+          <div class="ui-accordion-inner custom-scrollbar max-h-60 overflow-x-auto overflow-y-auto p-3 sm:max-h-72">
+            <div class="mb-2 grid min-w-[500px] grid-cols-12 gap-2 px-1 text-xs font-semibold text-[var(--app-text-muted)]">
               <div class="col-span-1 text-center">{{ i18n.t('tableConfig.include') }}</div>
               <div class="col-span-4">{{ i18n.t('tableConfig.csvHeader') }}</div>
               <div class="col-span-4">{{ i18n.t('tableConfig.sqlColumn') }}</div>
@@ -186,7 +191,7 @@ import { ColumnValueType } from '../types/column-value-type';
                     class="ui-checkbox disabled:cursor-not-allowed disabled:opacity-60"
                   >
                 </div>
-                <div class="col-span-4 truncate font-mono text-xs text-slate-700" title="{{ map.original }}">
+                <div class="col-span-4 truncate font-mono text-xs text-[var(--app-text)]" title="{{ map.original }}">
                   {{ map.original }}
                 </div>
                 <div class="col-span-4">
@@ -194,7 +199,7 @@ import { ColumnValueType } from '../types/column-value-type';
                     type="text"
                     [ngModel]="map.sqlName"
                     (change)="updateParentMap(map.original, { sqlName: $any($event.target).value })"
-                    class="ui-input !min-h-9 !px-2 !py-1 text-xs"
+                    class="ui-input !min-h-9 !px-2 !py-1 text-xs font-mono"
                   >
                 </div>
                 <div class="col-span-3">
@@ -211,7 +216,7 @@ import { ColumnValueType } from '../types/column-value-type';
               </div>
             }
           </div>
-        }
+        </div>
       </div>
 
         <div class="mb-5">
@@ -302,12 +307,17 @@ import { ColumnValueType } from '../types/column-value-type';
               (click)="toggleChildCols()"
             >
               <span>{{ i18n.t('tableConfig.childColumnMapping') }}</span>
-              <span class="text-xs">{{ i18n.t('tableConfig.columnMappingSelected', { count: countIncluded(config().childMappings) }) }}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.columnMappingSelected', { count: countIncluded(config().childMappings) }) }}</span>
+                <svg class="h-4 w-4 transition-transform duration-200" [class.rotate-180]="showChildCols()" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+              </div>
             </button>
 
-            @if (showChildCols()) {
-              <div class="ui-accordion-content custom-scrollbar max-h-60 overflow-x-auto overflow-y-auto p-3 sm:max-h-72">
-                <div class="mb-2 grid min-w-[500px] grid-cols-12 gap-2 px-1 text-xs font-semibold text-slate-500">
+            <div class="ui-accordion-grid" [class.is-open]="showChildCols()">
+              <div class="ui-accordion-inner custom-scrollbar max-h-60 overflow-x-auto overflow-y-auto p-3 sm:max-h-72">
+                <div class="mb-2 grid min-w-[500px] grid-cols-12 gap-2 px-1 text-xs font-semibold text-[var(--app-text-muted)]">
                   <div class="col-span-1 text-center">{{ i18n.t('tableConfig.include') }}</div>
                   <div class="col-span-4">{{ i18n.t('tableConfig.csvHeader') }}</div>
                   <div class="col-span-4">{{ i18n.t('tableConfig.sqlColumn') }}</div>
@@ -323,7 +333,7 @@ import { ColumnValueType } from '../types/column-value-type';
                         class="ui-checkbox"
                       >
                     </div>
-                    <div class="col-span-4 truncate font-mono text-xs text-slate-700" title="{{ map.original }}">
+                    <div class="col-span-4 truncate font-mono text-xs text-[var(--app-text)]" title="{{ map.original }}">
                       {{ map.original }}
                     </div>
                     <div class="col-span-4">
@@ -331,7 +341,7 @@ import { ColumnValueType } from '../types/column-value-type';
                         type="text"
                         [ngModel]="map.sqlName"
                         (change)="updateChildMap(map.original, { sqlName: $any($event.target).value })"
-                        class="ui-input !min-h-9 !px-2 !py-1 text-xs"
+                        class="ui-input !min-h-9 !px-2 !py-1 text-xs font-mono"
                       >
                     </div>
                     <div class="col-span-3">
@@ -348,7 +358,7 @@ import { ColumnValueType } from '../types/column-value-type';
                   </div>
                 }
               </div>
-            }
+            </div>
           </div>
         </div>
       } @else {
