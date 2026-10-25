@@ -18,6 +18,7 @@ describe('SqlOutputComponent', () => {
       runtimeGenerationError: signal<string | null>(null),
       generationErrors: signal<string[]>([]),
       generationWarnings: signal<string[]>([]),
+      generationReport: signal(null),
       generate: vi.fn(),
       setOperation: vi.fn()
     };
@@ -76,5 +77,31 @@ describe('SqlOutputComponent', () => {
 
     expect(writeTextMock).toHaveBeenCalledWith('SELECT 1;');
     expect(component.copied()).toBe(true);
+  });
+
+  it('reports clipboard rejection without claiming success', async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
+    const { component } = setup('SELECT 1;');
+    await component.copyToClipboard();
+    expect(component.copyError()).toBe(true);
+    expect(component.copied()).toBe(false);
+  });
+
+  it('does not copy while SQL generation is running', async () => {
+    const writeText = vi.fn();
+    Object.assign(navigator, { clipboard: { writeText } });
+    const { component, storeMock } = setup('SELECT 1;');
+    storeMock.isGenerating.set(true);
+    await component.copyToClipboard();
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('forwards generation to the shell without calling the store directly', () => {
+    const { component, storeMock } = setup('SELECT 1;');
+    const requested = vi.fn();
+    component.generateRequested.subscribe(requested);
+    component.onGenerate();
+    expect(requested).toHaveBeenCalledOnce();
+    expect(storeMock.generate).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,9 @@ import { I18nService } from './i18n.service';
 import { LoadingService } from './loading.service';
 import { SqlGenerationService } from './sql-generation.service';
 import { StoreService } from './store.service';
+import { decodeCsvFile } from '../utils/csv-text-decoder';
+
+vi.mock('../utils/csv-text-decoder', () => ({ decodeCsvFile: vi.fn() }));
 
 describe('StoreService.generate', () => {
   const sqlGenerationMock = {
@@ -88,5 +91,55 @@ describe('StoreService.generate', () => {
     expect(store.generatedSql()).toBe('SELECT 1;');
     expect(store.generationReport()?.errors).toHaveLength(1);
     expect(store.generationReport()?.keptPreviousSql).toBe(true);
+  });
+});
+
+describe('StoreService.addFiles', () => {
+  function setup() {
+    return Injector.create({ providers: [StoreService,
+      { provide: LoadingService, useValue: {} },
+      { provide: I18nService, useValue: { t: (key: string) => key } },
+      { provide: SqlGenerationService, useValue: {} }
+    ] }).get(StoreService);
+  }
+
+  it('waits for every file before reporting the number of imported tables', async () => {
+    let completeSecond!: (value: string) => void;
+    vi.mocked(decodeCsvFile).mockResolvedValueOnce('codigo,nome\n1,A');
+    vi.mocked(decodeCsvFile).mockImplementationOnce(() => new Promise(resolve => { completeSecond = resolve; }));
+    const store = setup();
+    let finished = false;
+    const pending = store.addFiles([new File([], 'a.csv'), new File([], 'b.csv')] as unknown as FileList)
+      .then(count => { finished = true; return count; });
+    await Promise.resolve();
+    expect(store.tables()).toHaveLength(1);
+    expect(finished).toBe(false);
+    completeSecond('codigo,nome\n2,B');
+    expect(await pending).toBe(2);
+    expect(store.tables()).toHaveLength(2);
+  });
+
+  it('counts only successful reads and preserves the previous SQL after a partial failure', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      vi.mocked(decodeCsvFile).mockResolvedValueOnce('codigo,nome\n1,A').mockRejectedValueOnce(new Error('read failed'));
+      const store = setup();
+      store.generatedSql.set('SELECT 1;');
+      const count = await store.addFiles([new File([], 'valid.csv'), new File([], 'invalid.csv')] as unknown as FileList);
+      expect(count).toBe(1);
+      expect(store.generatedSql()).toBe('SELECT 1;');
+      expect(store.generationReport()?.source).toBe('runtime');
+      expect(store.generationReport()?.keptPreviousSql).toBe(true);
+    } finally { errorLog.mockRestore(); }
+  });
+
+  it('returns zero when no file can be read, allowing the UI to stay on import', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      vi.mocked(decodeCsvFile).mockRejectedValueOnce(new Error('read failed'));
+      const store = setup();
+      expect(await store.addFiles([new File([], 'invalid.csv')] as unknown as FileList)).toBe(0);
+      expect(store.tables()).toHaveLength(0);
+    } finally { errorLog.mockRestore(); }
   });
 });

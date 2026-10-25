@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-24T04:25:23.704Z",
+  "baseline": true,
+  "initialBytes": 282940,
+  "browser": "155.0.8059.85",
+  "samples": [
+    {
+      "importMs": 722,
+      "generationMs": 1922
+    },
+    {
+      "importMs": 868,
+      "generationMs": 1887
+    },
+    {
+      "importMs": 705,
+      "generationMs": 2498
+    },
+    {
+      "importMs": 815,
+      "generationMs": 1438
+    },
+    {
+      "importMs": 704,
+      "generationMs": 1415
+    }
+  ],
+  "cases": [
+    "Três etapas, dois temas, movimento normal e reduzido",
+    "Cinco medições com 100 mil linhas e SQL integral"
+  ],
+  "errors": [],
+  "medians": {
+    "importMs": 722,
+    "generationMs": 1887
+  }
+}

@@ -63,13 +63,14 @@ export class StoreService {
 
   runtimeGenerationError = computed(() => this.generationReport()?.runtimeMessage ?? null);
 
-  addFiles(files: FileList) {
+  async addFiles(files: FileList): Promise<number> {
     this.generationReport.set(null);
 
-    Array.from(files).forEach(async (file) => {
+    const results = await Promise.all(Array.from(files).map(async (file) => {
       try {
         const text = await decodeCsvFile(file);
         this.initTable(file.name, text);
+        return 1;
       } catch (error) {
         console.error(error);
         this.generationReport.set({
@@ -79,8 +80,10 @@ export class StoreService {
           source: 'runtime',
           keptPreviousSql: Boolean(this.generatedSql())
         });
+        return 0;
       }
-    });
+    }));
+    return results.reduce<number>((total, added) => total + added, 0);
   }
 
   removeTable(id: string) {

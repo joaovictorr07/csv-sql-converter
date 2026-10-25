@@ -6,7 +6,7 @@ export type ThemeMode = 'dark' | 'light';
   providedIn: 'root'
 })
 export class ThemeService {
-  private readonly storageKey = 'csv_sql_foundry_theme';
+  private readonly storageKey = 'csv_sql_theme';
 
   readonly theme = signal<ThemeMode>(this.detectInitialTheme());
 

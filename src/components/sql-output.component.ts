@@ -1,220 +1,69 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { I18nService } from '../services/i18n.service';
 import { PipelineStepService } from '../services/pipeline-step.service';
 import { StoreService } from '../services/store.service';
+import { GenerationIssuesComponent } from './generation-issues.component';
 
 @Component({
   selector: 'app-sql-output',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [GenerationIssuesComponent],
   template: `
-    <div class="space-y-6">
-      <!-- Barra Superior do Estágio -->
-      <div class="flex items-center justify-between">
-        <h2 class="step-heading">
-          <span class="step-number">3</span>
-          {{ i18n.t('pipeline.step3') }}
-        </h2>
-
-        <button
-          type="button"
-          class="ui-secondary-button"
-          (click)="pipeline.goToStep(2)"
-        >
-          &larr; {{ i18n.t('pipeline.back') }}
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <!-- Coluna 1: Controles de Operação & Telemetria da Forja (1 col) -->
-        <div class="space-y-6 lg:col-span-1">
-          <div class="panel panel-padded space-y-5">
-            <div>
-              <p class="field-label">{{ i18n.t('generation.sqlOperation') }}</p>
-              <div
-                class="ui-segmented"
-                role="group"
-                [attr.aria-label]="i18n.t('generation.sqlOperation')"
-              >
-                <button
-                  type="button"
-                  class="ui-segmented-button"
-                  [class.is-active]="store.sqlOperation() === 'INSERT'"
-                  [attr.aria-pressed]="store.sqlOperation() === 'INSERT'"
-                  (click)="store.setOperation('INSERT')"
-                >{{ i18n.t('operations.INSERT') }}</button>
-                <button
-                  type="button"
-                  class="ui-segmented-button"
-                  [class.is-active]="store.sqlOperation() === 'UPDATE'"
-                  [attr.aria-pressed]="store.sqlOperation() === 'UPDATE'"
-                  (click)="store.setOperation('UPDATE')"
-                >{{ i18n.t('operations.UPDATE') }}</button>
-                <button
-                  type="button"
-                  class="ui-segmented-button"
-                  [class.is-active]="store.sqlOperation() === 'DELETE'"
-                  [attr.aria-pressed]="store.sqlOperation() === 'DELETE'"
-                  (click)="store.setOperation('DELETE')"
-                >{{ i18n.t('operations.DELETE') }}</button>
+    <div class="stage-top">
+      <div><p class="eyebrow">03 / {{ i18n.t('pipeline.step3Caption') }}</p>
+        <h2 id="step-3-heading" tabindex="-1" class="stage-heading">{{ i18n.t('workbench.resultTitle') }}</h2>
+        <p class="stage-description">{{ i18n.t('workbench.resultDescription') }}</p></div>
+      <button type="button" class="ui-secondary-button" [disabled]="store.isGenerating()" (click)="pipeline.goToStep(2)">← {{ i18n.t('pipeline.step2') }}</button>
+    </div>
+    @if (confirmed()) {
+      <div class="completion-status" role="status">{{ i18n.t('generation.complete') }}</div>
+    }
+    @if (store.generationErrors().length > 0 || store.runtimeGenerationError() || store.generationWarnings().length > 0) {
+      <section id="step-3-issues" tabindex="-1" class="generation-issues" [attr.aria-label]="i18n.t('validationIssues.summary')">
+        <app-generation-issues></app-generation-issues>
+      </section>
+    }
+    <div class="result-layout">
+      <div class="result-script">
+        @if (store.generatedSql()) {
+          <section class="ui-code-panel" [attr.aria-label]="i18n.t('generation.scriptLabel')">
+            <header class="ui-code-header">
+              <span class="code-file-name">{{ downloadFileName() }}</span>
+              <div class="code-actions">
+                <button type="button" class="ui-code-copy" [class.is-copied]="copied()" [disabled]="store.isGenerating()" (click)="copyToClipboard()">{{ i18n.t('generation.copy') }}</button>
+                <button type="button" class="ui-code-download" [class.is-downloaded]="downloaded()" [disabled]="store.isGenerating()" (click)="downloadSql()">{{ i18n.t('generation.download') }}</button>
               </div>
+            </header>
+            <div class="ui-code-content custom-scrollbar" tabindex="0" role="region" [attr.aria-label]="i18n.t('generation.scriptLabel')">
+              <pre><code>{{ store.generatedSql() }}</code></pre>
             </div>
-
-            @if (store.sqlOperation() !== 'INSERT') {
-              <p class="ui-alert ui-alert-warning">
-                {{ i18n.t('generation.primaryKeyNote') }}
-              </p>
+          </section>
+          <p class="output-feedback" role="status">{{ copied() ? i18n.t('generation.copied') : downloaded() ? i18n.t('generation.downloaded') : '' }}</p>
+          @if (copyError()) { <p class="ui-alert ui-alert-error" role="alert">{{ i18n.t('generation.copyError') }}</p> }
+          @if (downloadError()) { <p class="ui-alert ui-alert-error" role="alert">{{ i18n.t('generation.downloadError') }}</p> }
+        } @else {
+          <div class="empty-output"><h3>{{ i18n.t('generation.noScriptYet') }}</h3><p>{{ i18n.t('generation.noScriptHint') }}</p></div>
+        }
+      </div>
+      <aside class="result-tools">
+        <fieldset class="configuration-fields" [disabled]="store.isGenerating()">
+          <h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3>
+          <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
+            @for (operation of ['INSERT', 'UPDATE', 'DELETE']; track operation) {
+              <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
+                [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation($any(operation))">{{ operation }}</button>
             }
-
-            <button
-              type="button"
-              (click)="onGenerate()"
-              [disabled]="store.tables().length === 0 || store.isGenerating()"
-              class="ui-primary-button w-full"
-            >
-              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
-              </svg>
-              {{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }}
-            </button>
           </div>
-
-          <!-- Painel de Telemetria da Forja -->
-          <div class="panel panel-padded space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--app-text-muted)]">
-              {{ i18n.t('generation.telemetryTitle') }}
-            </h3>
-
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-2.5">
-                <span class="block text-base font-extrabold text-[var(--app-text)] font-mono">{{ totalRows() }}</span>
-                <span class="text-[0.6875rem] text-[var(--app-text-muted)]">{{ i18n.t('generation.telemetryRows') }}</span>
-              </div>
-              <div class="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-2.5">
-                <span class="block text-base font-extrabold text-[var(--app-text)] font-mono">{{ sqlSizeFormatted() }}</span>
-                <span class="text-[0.6875rem] text-[var(--app-text-muted)]">{{ i18n.t('generation.telemetrySize') }}</span>
-              </div>
-              <div class="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] p-2.5">
-                <span class="block text-base font-extrabold text-[var(--app-text)] font-mono">
-                  {{ store.lastGenerationDurationMs() !== null ? store.lastGenerationDurationMs() + 'ms' : '-' }}
-                </span>
-                <span class="text-[0.6875rem] text-[var(--app-text-muted)]">{{ i18n.t('generation.telemetryWorker') }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Alertas & Validações -->
-          @if (store.runtimeGenerationError()) {
-            <div class="ui-alert ui-alert-error" role="alert">
-              {{ store.runtimeGenerationError() }}
-            </div>
-          }
-
-          @if (store.generationErrors().length > 0) {
-            <div class="ui-alert ui-alert-error" role="alert">
-              <p class="mb-2 font-bold">{{ i18n.t('validationIssues.sections.errors', { count: store.generationErrors().length }) }}</p>
-              <ul class="list-disc space-y-1 pl-5">
-                @for (message of store.generationErrors(); track $index) {
-                  <li>{{ message }}</li>
-                }
-              </ul>
-            </div>
-          }
-
-          @if (store.generationWarnings().length > 0) {
-            <div class="ui-alert ui-alert-warning" role="status">
-              <p class="mb-2 font-bold">{{ i18n.t('validationIssues.sections.warnings', { count: store.generationWarnings().length }) }}</p>
-              <ul class="list-disc space-y-1 pl-5">
-                @for (message of store.generationWarnings(); track $index) {
-                  <li>{{ message }}</li>
-                }
-              </ul>
-            </div>
-          }
-        </div>
-
-        <!-- Coluna 2: Saída SQL Cristalizada (2 cols) -->
-        <div class="lg:col-span-2">
-          @if (store.generatedSql()) {
-            <section class="ui-code-panel" aria-label="Generated SQL">
-              <div class="ui-code-header">
-                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-                  <span class="font-bold text-[var(--app-text)] font-mono">{{ downloadFileName() }}</span>
-                  <span class="telemetry-tag font-mono">{{ totalRows() }} rows</span>
-                  <span class="telemetry-tag font-mono">{{ sqlSizeFormatted() }}</span>
-                  @if (store.lastGenerationDurationMs() !== null) {
-                    <span class="telemetry-tag font-mono">{{ store.lastGenerationDurationMs() }}ms</span>
-                  }
-                </div>
-
-                <div class="flex items-center gap-2">
-                  <!-- Botão de Download do Arquivo SQL -->
-                  <button
-                    type="button"
-                    (click)="downloadSql()"
-                    class="ui-code-download"
-                    [class.is-downloaded]="downloaded()"
-                    title="Baixar arquivo .sql"
-                  >
-                    @if (downloaded()) {
-                      <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                      </svg>
-                      {{ i18n.t('generation.downloaded') }}
-                    } @else {
-                      <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                      </svg>
-                      {{ i18n.t('generation.download') }}
-                    }
-                  </button>
-
-                  <!-- Botão de Copiar para Clipboard -->
-                  <button
-                    type="button"
-                    (click)="copyToClipboard()"
-                    [disabled]="store.isGenerating()"
-                    class="ui-code-copy"
-                    [class.is-copied]="copied()"
-                  >
-                    @if (copied()) {
-                      <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                      </svg>
-                      {{ i18n.t('generation.copied') }}
-                    } @else {
-                      <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
-                        <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
-                      </svg>
-                      {{ i18n.t('generation.copy') }}
-                    }
-                  </button>
-                </div>
-              </div>
-
-              <div class="ui-code-content custom-scrollbar">
-                <pre><code>{{ store.generatedSql() }}</code></pre>
-              </div>
-            </section>
-          } @else {
-            <div class="panel panel-padded flex min-h-[380px] flex-col items-center justify-center text-center">
-              <div class="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--app-primary-soft)] text-[var(--app-primary)] mb-4">
-                <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="16 18 22 12 16 6"></polyline>
-                  <polyline points="8 6 2 12 8 18"></polyline>
-                </svg>
-              </div>
-              <h3 class="text-base font-bold text-[var(--app-text)]">{{ i18n.t('generation.noScriptYet') }}</h3>
-              <p class="mt-1 max-w-sm text-sm text-[var(--app-text-muted)]">
-                {{ i18n.t('generation.noScriptHint') }}
-              </p>
-            </div>
-          }
-        </div>
-      </div>
+          @if (store.sqlOperation() !== 'INSERT') { <p class="field-hint">{{ i18n.t('generation.primaryKeyNote') }}</p> }
+          <button type="button" class="ui-primary-button w-full" [disabled]="store.tables().length === 0 || store.isGenerating()" (click)="onGenerate()">{{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }}</button>
+        </fieldset>
+        <dl class="result-metrics">
+          <div><dt>{{ i18n.t('generation.telemetryRows') }}</dt><dd>{{ totalRows() }}</dd><p>{{ i18n.t('generation.currentConfig') }}</p></div>
+          <div><dt>{{ i18n.t('generation.telemetrySize') }}</dt><dd>{{ sqlSizeFormatted() }}</dd><p>{{ i18n.t('generation.displayedScript') }}</p></div>
+          <div><dt>{{ i18n.t('generation.telemetryWorker') }}</dt><dd>{{ store.lastGenerationDurationMs() !== null ? store.lastGenerationDurationMs() + ' ms' : '—' }}</dd><p>{{ i18n.t('generation.lastMeasuredAttempt') }}</p></div>
+        </dl>
+      </aside>
     </div>
   `
 })
@@ -222,67 +71,78 @@ export class SqlOutputComponent {
   i18n = inject(I18nService);
   store = inject(StoreService);
   pipeline = inject(PipelineStepService);
-
+  private destroyRef = inject(DestroyRef);
+  confirmed = input(false);
+  generateRequested = output<void>();
   copied = signal(false);
   downloaded = signal(false);
+  copyError = signal(false);
+  downloadError = signal(false);
+  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
-  totalRows = computed(() => {
-    return this.store.tables().reduce((acc, table) => acc + (table.selected ? table.data.length : 0), 0);
-  });
-
-  sqlSizeBytes = computed(() => {
-    const sql = this.store.generatedSql();
-    if (!sql) return 0;
-    return new TextEncoder().encode(sql).length;
-  });
-
+  totalRows = computed(() => this.store.tables().reduce((acc, table) => acc + (table.selected ? table.data.length : 0), 0));
+  sqlSizeBytes = computed(() => new TextEncoder().encode(this.store.generatedSql()).length);
   sqlSizeFormatted = computed(() => {
     const bytes = this.sqlSizeBytes();
-    if (bytes === 0) return '0 B';
     if (bytes < 1024) return `${bytes} B`;
-    return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   });
-
   downloadFileName = computed(() => {
-    const firstTable = this.store.tables().find((t) => t.selected);
-    if (firstTable) {
-      return `${firstTable.sqlTableName || firstTable.name}.sql`;
-    }
-    return 'output.sql';
+    const table = this.store.tables().find(t => t.selected);
+    return table ? `${table.sqlTableName || table.name}.sql` : 'output.sql';
   });
 
-  async onGenerate() {
-    await this.store.generate();
+  constructor() {
+    this.destroyRef.onDestroy(() => { if (this.feedbackTimer !== null) clearTimeout(this.feedbackTimer); });
+  }
+
+  onGenerate() {
+    this.resetFeedback();
+    this.generateRequested.emit();
   }
 
   async copyToClipboard() {
-    if (this.store.isGenerating()) return;
-
-    const sql = this.store.generatedSql();
+    if (this.store.isGenerating() || !this.store.generatedSql()) return;
+    this.resetFeedback();
     try {
-      await navigator.clipboard.writeText(sql);
+      await navigator.clipboard.writeText(this.store.generatedSql());
+      if (this.destroyRef.destroyed) return;
       this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2200);
+      this.clearFeedbackLater();
     } catch {
-      // Ignora erro
+      if (!this.destroyRef.destroyed) this.copyError.set(true);
     }
   }
 
   downloadSql() {
-    if (this.store.isGenerating()) return;
+    if (this.store.isGenerating() || !this.store.generatedSql()) return;
+    this.resetFeedback();
+    let url: string | null = null;
+    try {
+      url = URL.createObjectURL(new Blob([this.store.generatedSql()], { type: 'text/sql;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = this.downloadFileName();
+      link.click();
+      this.downloaded.set(true);
+      this.clearFeedbackLater();
+    } catch {
+      this.downloadError.set(true);
+    } finally {
+      if (url !== null) URL.revokeObjectURL(url);
+    }
+  }
 
-    const sql = this.store.generatedSql();
-    if (!sql) return;
+  private resetFeedback() {
+    if (this.feedbackTimer !== null) clearTimeout(this.feedbackTimer);
+    this.copied.set(false);
+    this.downloaded.set(false);
+    this.copyError.set(false);
+    this.downloadError.set(false);
+  }
 
-    const blob = new Blob([sql], { type: 'text/sql;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = this.downloadFileName();
-    link.click();
-    URL.revokeObjectURL(url);
-
-    this.downloaded.set(true);
-    setTimeout(() => this.downloaded.set(false), 2200);
+  private clearFeedbackLater() {
+    this.feedbackTimer = setTimeout(() => this.resetFeedback(), 2200);
   }
 }

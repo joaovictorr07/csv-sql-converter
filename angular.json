@@ -20,9 +20,14 @@
             "tsConfig": "tsconfig.json",
             "assets": [
               {
-                "glob": "favicon.ico",
+                "glob": "favicon.*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "**/*",
+                "input": "src/assets/fonts",
+                "output": "assets/fonts"
               }
             ],
             "styles": [

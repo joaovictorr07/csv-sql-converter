@@ -4,22 +4,23 @@
   },
   "header": {
     "title": "Conversor de CSV para SQL",
-    "subtitle": "Gere scripts SQL simples e relacionais diretamente no navegador, sem enviar seus CSVs para servidor.",
+    "subtitle": "Converta arquivos CSV em scripts SQL no navegador.",
     "languageLabel": "Idioma",
     "themeToggle": "Alternar tema visual",
-    "themeDark": "Modo Forja (Dark)",
-    "themeLight": "Modo Estúdio (Light)"
+    "themeDark": "Tema Escuro",
+    "themeLight": "Tema Claro"
   },
   "pipeline": {
-    "step1": "Ingestão",
-    "step1Caption": "Matéria bruta CSV",
-    "step2": "Cadinho de Forja",
-    "step2Caption": "Esquema e tipos",
-    "step3": "Cristalização SQL",
-    "step3Caption": "Script final e telemetria",
+    "step1": "Importação",
+    "step1Caption": "Arquivos CSV de origem",
+    "step2": "Configuração",
+    "step2Caption": "Estrutura, tipos e relações",
+    "step3": "Resultado SQL",
+    "step3Caption": "Visualização e exportação",
     "back": "Voltar",
-    "next": "Avançar para forja",
-    "recordsLoaded": "{{count}} arquivo(s) carregado(s)"
+    "next": "Avançar para configuração",
+    "recordsLoaded": "{{count}} arquivo(s) carregado(s)",
+    "navigation": "Etapas da conversão"
   },
   "languages": {
     "pt-BR": "Português (Brasil)",
@@ -32,24 +33,38 @@
   },
   "generation": {
     "sqlOperation": "Operação SQL",
+    "operationChoiceHint": "Defina o tipo de instrução SQL a ser gerada para as tabelas deste lote.",
     "primaryKeyNote": "Observação: UPDATE e DELETE exigem uma ou mais colunas de chave primária válidas selecionadas para cada tabela.",
     "generateSql": "Gerar SQL",
     "generating": "Gerando...",
     "copy": "Copiar",
-    "copied": "Copiado!",
-    "download": "Baixar .sql",
-    "downloaded": "Baixado!",
-    "telemetryTitle": "Telemetria da Forja",
-    "telemetryRows": "Registros",
-    "telemetrySize": "Tamanho",
-    "telemetryWorker": "Tempo no Worker",
-    "noScriptYet": "Nenhum script gerado ainda",
-    "noScriptHint": "Clique no botão \"Gerar SQL\" ao lado para processar e cristalizar as instruções a partir das tabelas configuradas."
+    "copied": "SQL copiado para a área de transferência.",
+    "download": "Exportar .sql",
+    "downloaded": "Exportação do arquivo solicitada.",
+    "telemetryTitle": "Métricas de Processamento",
+    "telemetryRows": "Registros selecionados",
+    "telemetrySize": "Tamanho do SQL",
+    "telemetryWorker": "Tempo de geração",
+    "noScriptYet": "Nenhum script SQL disponível",
+    "noScriptHint": "Configure as tabelas e selecione Gerar SQL para produzir as instruções.",
+    "complete": "Script SQL gerado.",
+    "previousSql": "O script SQL válido da geração anterior foi preservado. Esta operação não gerou um novo script.",
+    "scriptLabel": "Script SQL gerado",
+    "copyError": "Não foi possível copiar o SQL. Selecione o conteúdo do script e copie manualmente.",
+    "downloadError": "Não foi possível iniciar a exportação do arquivo SQL.",
+    "currentConfig": "Configuração atual",
+    "displayedScript": "Script exibido",
+    "lastMeasuredAttempt": "Última tentativa medida"
   },
   "upload": {
-    "prompt": "Solte arquivos CSV aqui ou clique para fazer upload",
-    "support": "Suporta múltiplos arquivos",
-    "privacy": "Processamento 100% local: seus CSVs permanecem no navegador."
+    "prompt": "Arraste arquivos CSV para esta área ou selecione-os no dispositivo.",
+    "support": "Permite selecionar múltiplos arquivos.",
+    "privacy": "Processamento local no navegador. Os arquivos CSV não são enviados a servidores.",
+    "sourceFiles": "Arquivos de origem",
+    "select": "Selecionar arquivos CSV",
+    "reading": "Lendo e analisando arquivos CSV…",
+    "conversionFlow": "Fluxo de conversão",
+    "csvStructure": "cabeçalhos e registros"
   },
   "tableConfig": {
     "remove": "Remover",
@@ -111,7 +126,11 @@
     "parentTableDifferentFile": "Relacionar com tabela pai de outro CSV",
     "noExternalParent": "-- Sem pai externo --",
     "foreignKeyThisFile": "Chave estrangeira (neste arquivo)",
-    "selectForeignKey": "-- Selecionar FK --"
+    "selectForeignKey": "-- Selecionar FK --",
+    "selectFile": "Selecionar arquivo {{file}} para geração",
+    "includeColumn": "Incluir coluna {{column}}",
+    "columnSqlName": "Nome SQL da coluna {{column}}",
+    "columnType": "Tipo de dados da coluna {{column}}"
   },
   "operations": {
     "INSERT": "Inserir",
@@ -162,7 +181,8 @@
     "RELATIONSHIP_PARENT_ROW_NOT_FOUND": "Linha {{csvLineNumber}}: não foi possível encontrar registro pai para a chave {{logicalKey}} em \"{{parentTable}}\".",
     "INVALID_TYPED_VALUE": "Linha {{csvLineNumber}}: a coluna \"{{columnOriginal}}\" da tabela \"{{tableName}}\" está configurada como {{expectedType}}, mas o valor \"{{rawValue}}\" é inválido.",
     "VALUE_LOSES_LEADING_ZERO": "A coluna \"{{columnOriginal}}\" da tabela \"{{tableName}}\" começa com zero no valor \"{{rawValue}}\". Configure como string para preservar o valor original.",
-    "VALIDATION_ISSUE_LIMIT_REACHED": "Foram encontrados muitos problemas por linha. Apenas os primeiros {{maxIssues}} foram listados."
+    "VALIDATION_ISSUE_LIMIT_REACHED": "Foram encontrados muitos problemas por linha. Apenas os primeiros {{maxIssues}} foram listados.",
+    "summary": "Validação da geração SQL"
   },
   "errors": {
     "fileRead": {
@@ -184,5 +204,15 @@
     "pkRequiredDelete": "Erro: ao menos uma coluna de PK válida é obrigatória para DELETE",
     "noColumnsToUpdate": "Erro: nenhuma coluna restante para UPDATE em {{tableName}} após remover as PKs selecionadas",
     "pkGroupingRequiredParentChild": "Erro: ao menos uma coluna de chave primária (chave de agrupamento) válida é obrigatória para geração pai-filho em {{tableName}}"
+  },
+  "workbench": {
+    "importTitle": "Importar arquivos CSV",
+    "importDescription": "Selecione um ou mais arquivos CSV para configurar tabelas, colunas, tipos de dados e relacionamentos.",
+    "configTitle": "Configurar tabelas e colunas",
+    "configDescription": "Defina os nomes SQL, os tipos de dados, as chaves primárias e os relacionamentos.",
+    "resultTitle": "Resultado SQL",
+    "resultDescription": "Revise as instruções geradas e copie o conteúdo ou exporte o arquivo .sql.",
+    "importComplete": "Leitura dos arquivos concluída.",
+    "localProcessing": "Processamento local no navegador"
   }
 }

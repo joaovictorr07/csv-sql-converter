@@ -4,22 +4,23 @@
   },
   "header": {
     "title": "CSV to SQL Converter",
-    "subtitle": "Generate simple and relational SQL scripts directly in the browser without sending CSVs to a server.",
+    "subtitle": "Convert CSV files to SQL scripts in the browser.",
     "languageLabel": "Language",
     "themeToggle": "Toggle visual theme",
-    "themeDark": "Foundry Mode (Dark)",
-    "themeLight": "Studio Mode (Light)"
+    "themeDark": "Dark Theme",
+    "themeLight": "Light Theme"
   },
   "pipeline": {
-    "step1": "Ingestion",
-    "step1Caption": "Raw CSV data",
-    "step2": "Crucible & Schema",
-    "step2Caption": "Types & mappings",
-    "step3": "SQL Crystallization",
-    "step3Caption": "Output & telemetry",
+    "step1": "Import",
+    "step1Caption": "Source CSV files",
+    "step2": "Configuration",
+    "step2Caption": "Schema, types & relations",
+    "step3": "SQL Output",
+    "step3Caption": "Preview & export",
     "back": "Back",
-    "next": "Proceed to forge",
-    "recordsLoaded": "{{count}} file(s) loaded"
+    "next": "Proceed to configuration",
+    "recordsLoaded": "{{count}} file(s) loaded",
+    "navigation": "Conversion stages"
   },
   "languages": {
     "pt-BR": "Portuguese (Brazil)",
@@ -32,24 +33,38 @@
   },
   "generation": {
     "sqlOperation": "SQL Operation",
+    "operationChoiceHint": "Define the SQL statement type to generate for tables in this batch.",
     "primaryKeyNote": "Note: UPDATE and DELETE require one or more valid Primary Key columns to be selected for each table.",
     "generateSql": "Generate SQL",
     "generating": "Generating...",
     "copy": "Copy",
-    "copied": "Copied!",
-    "download": "Download .sql",
-    "downloaded": "Downloaded!",
-    "telemetryTitle": "Forge Telemetry",
-    "telemetryRows": "Records",
-    "telemetrySize": "Size",
-    "telemetryWorker": "Worker Time",
-    "noScriptYet": "No script generated yet",
-    "noScriptHint": "Click the \"Generate SQL\" button to process and crystallize statements from the configured tables."
+    "copied": "SQL copied to the clipboard.",
+    "download": "Export .sql",
+    "downloaded": "File export requested.",
+    "telemetryTitle": "Processing Metrics",
+    "telemetryRows": "Selected records",
+    "telemetrySize": "SQL size",
+    "telemetryWorker": "Generation time",
+    "noScriptYet": "No SQL script available",
+    "noScriptHint": "Configure the tables and select Generate SQL to produce the statements.",
+    "complete": "SQL script generated.",
+    "previousSql": "The valid SQL script from the previous generation was preserved. This operation did not produce a new script.",
+    "scriptLabel": "Generated SQL script",
+    "copyError": "Unable to copy SQL. Select the script content and copy it manually.",
+    "downloadError": "Unable to start SQL file export.",
+    "currentConfig": "Current configuration",
+    "displayedScript": "Displayed script",
+    "lastMeasuredAttempt": "Last measured attempt"
   },
   "upload": {
-    "prompt": "Drop CSV files here or click to upload",
-    "support": "Supports multiple files",
-    "privacy": "100% local processing: your CSVs stay in the browser."
+    "prompt": "Drag CSV files into this area or select them from your device.",
+    "support": "Multiple files can be selected.",
+    "privacy": "Local processing in the browser. CSV files are not sent to servers.",
+    "sourceFiles": "Source files",
+    "select": "Select CSV files",
+    "reading": "Reading and parsing CSV files…",
+    "conversionFlow": "Conversion flow",
+    "csvStructure": "headers and records"
   },
   "tableConfig": {
     "remove": "Remove",
@@ -111,7 +126,11 @@
     "parentTableDifferentFile": "Relate to a parent table from another CSV",
     "noExternalParent": "-- No External Parent --",
     "foreignKeyThisFile": "Foreign Key (In this file)",
-    "selectForeignKey": "-- Select FK --"
+    "selectForeignKey": "-- Select FK --",
+    "selectFile": "Select file {{file}} for generation",
+    "includeColumn": "Include column {{column}}",
+    "columnSqlName": "SQL name for column {{column}}",
+    "columnType": "Data type for column {{column}}"
   },
   "operations": {
     "INSERT": "Insert",
@@ -162,7 +181,8 @@
     "RELATIONSHIP_PARENT_ROW_NOT_FOUND": "Row {{csvLineNumber}}: no parent record could be found for key {{logicalKey}} in \"{{parentTable}}\".",
     "INVALID_TYPED_VALUE": "Row {{csvLineNumber}}: column \"{{columnOriginal}}\" in table \"{{tableName}}\" is configured as {{expectedType}}, but value \"{{rawValue}}\" is invalid.",
     "VALUE_LOSES_LEADING_ZERO": "Column \"{{columnOriginal}}\" in table \"{{tableName}}\" starts with zero in value \"{{rawValue}}\". Configure it as string to preserve the original value.",
-    "VALIDATION_ISSUE_LIMIT_REACHED": "Too many row-level issues were found. Only the first {{maxIssues}} were listed."
+    "VALIDATION_ISSUE_LIMIT_REACHED": "Too many row-level issues were found. Only the first {{maxIssues}} were listed.",
+    "summary": "SQL generation validation"
   },
   "errors": {
     "fileRead": {
@@ -184,5 +204,15 @@
     "pkRequiredDelete": "Error: at least one valid PK column is required for DELETE",
     "noColumnsToUpdate": "Error: no columns left to UPDATE in {{tableName}} after removing the selected PKs",
     "pkGroupingRequiredParentChild": "Error: at least one valid Primary Key (Grouping Key) column is required for Parent-Child generation in {{tableName}}"
+  },
+  "workbench": {
+    "importTitle": "Import CSV files",
+    "importDescription": "Select one or more CSV files to configure tables, columns, data types and relationships.",
+    "configTitle": "Configure tables and columns",
+    "configDescription": "Define SQL names, data types, primary keys and relationships.",
+    "resultTitle": "SQL output",
+    "resultDescription": "Review the generated statements and copy the content or export the .sql file.",
+    "importComplete": "File reading completed.",
+    "localProcessing": "Local processing in the browser"
   }
 }

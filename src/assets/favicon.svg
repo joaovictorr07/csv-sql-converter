@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" color="#edaa85">
+  <rect width="64" height="64" rx="6" fill="#182121"/>
+  <defs>
+    <g id="monogram" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M20 9H8V27H20 M38 9H26V18H38V27H26 M44 9L50 27L56 9"/>
+      <path d="M20 37H8V46H20V55H8 M26 37H38V55H26V37 M34 51L40 57 M44 37V55H56"/>
+    </g>
+  </defs>
+  <use href="#monogram"/>
+</svg>

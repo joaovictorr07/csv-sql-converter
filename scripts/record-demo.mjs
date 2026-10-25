@@ -153,7 +153,7 @@ async function run() {
 
     for (let i = 0; i < rowCount; i++) {
       const row = mappingRows.nth(i);
-      const headerText = (await row.locator('.truncate').textContent())?.trim();
+      const headerText = (await row.locator('.mapping-source').textContent())?.trim();
 
       if (headerText === 'preco_unitario') {
         const typeSelect = row.locator('select');

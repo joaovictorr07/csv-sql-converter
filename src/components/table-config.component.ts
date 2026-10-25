@@ -18,17 +18,18 @@ import { ColumnValueType } from '../types/column-value-type';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="panel panel-padded">
-      <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="table-sheet panel-padded">
+      <div class="table-sheet-header mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex min-w-0 items-center gap-3">
-          <input
+          <label class="file-selection-target"><input
             type="checkbox"
+            [attr.aria-label]="i18n.t('tableConfig.selectFile', { file: config().name })"
             [checked]="config().selected"
             (change)="toggleSelection($event)"
             class="ui-checkbox"
-          >
+          ></label>
           <div class="flex flex-col">
-            <h3 class="text-lg font-bold text-[var(--app-text)]">{{ config().name }}</h3>
+            <h3 class="text-lg font-semibold text-[var(--app-text)]">{{ config().name }}</h3>
             <div class="flex items-center gap-2">
               <span class="text-xs text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.rows', { count: config().data.length }) }}</span>
               <span class="rounded border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-1.5 py-0.5 text-xs text-[var(--app-text-muted)] font-mono">{{ i18n.t('tableConfig.columns', { count: config().columns.length }) }}</span>
@@ -40,7 +41,7 @@ import { ColumnValueType } from '../types/column-value-type';
         </button>
       </div>
 
-      <div class="subpanel mb-5 p-4">
+      <div class="config-group parsing-group">
         <h4 class="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.parsingSettings') }}</h4>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
@@ -91,11 +92,11 @@ import { ColumnValueType } from '../types/column-value-type';
           <p class="field-label">
             {{ config().hasChildInSameFile ? i18n.t('tableConfig.primaryKeyGrouping') : i18n.t('tableConfig.primaryKeyPk') }}
           </p>
-          <div class="subpanel px-3 py-3">
-            <p class="mb-2 text-xs text-slate-600">{{ i18n.t('tableConfig.primaryKeyHint') }}</p>
+          <div class="primary-key-options">
+            <p class="mb-2 text-xs text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.primaryKeyHint') }}</p>
             <div class="custom-scrollbar max-h-40 space-y-2 overflow-y-auto pr-1">
               @for (col of config().columns; track col) {
-                  <label class="flex items-center gap-2 text-sm text-slate-700">
+                  <label class="flex items-center gap-2 text-sm text-[var(--app-text)]">
                   <input
                     type="checkbox"
                     [checked]="isPrimaryKeySelected(col)"
@@ -110,15 +111,15 @@ import { ColumnValueType } from '../types/column-value-type';
         </div>
       </div>
 
-      <div class="subpanel mb-5 p-4">
+      <div class="config-group">
         <div class="mb-3 flex items-center justify-between gap-3">
           <div>
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-[var(--app-text-muted)]">
               {{ i18n.t('tableConfig.autoIncrementId.title') }}
             </h4>
             <p class="field-hint">{{ i18n.t('tableConfig.autoIncrementId.hint') }}</p>
           </div>
-          <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+          <label class="flex cursor-pointer items-center gap-2 text-sm text-[var(--app-text)]">
             <input
               type="checkbox"
               [checked]="config().autoIncrementId.enabled"
@@ -161,6 +162,8 @@ import { ColumnValueType } from '../types/column-value-type';
         <button
           type="button"
           class="ui-accordion-header"
+          [attr.aria-expanded]="showParentCols()"
+          [attr.aria-controls]="'parent-mapping-' + config().id"
           (click)="toggleParentCols()"
         >
           <span>{{ i18n.t('tableConfig.parentColumnMapping') }}</span>
@@ -172,41 +175,45 @@ import { ColumnValueType } from '../types/column-value-type';
           </div>
         </button>
 
-        <div class="ui-accordion-grid" [class.is-open]="showParentCols()">
-          <div class="ui-accordion-inner custom-scrollbar max-h-60 overflow-x-auto overflow-y-auto p-3 sm:max-h-72">
-            <div class="mb-2 grid min-w-[500px] grid-cols-12 gap-2 px-1 text-xs font-semibold text-[var(--app-text-muted)]">
-              <div class="col-span-1 text-center">{{ i18n.t('tableConfig.include') }}</div>
-              <div class="col-span-4">{{ i18n.t('tableConfig.csvHeader') }}</div>
-              <div class="col-span-4">{{ i18n.t('tableConfig.sqlColumn') }}</div>
-              <div class="col-span-3">{{ i18n.t('tableConfig.valueType') }}</div>
+        <div class="ui-accordion-grid" [class.is-open]="showParentCols()" [id]="'parent-mapping-' + config().id"
+          [attr.inert]="showParentCols() ? null : ''" [attr.aria-hidden]="!showParentCols()">
+          <div class="ui-accordion-inner custom-scrollbar">
+            <div class="mapping-head mb-2 text-xs font-semibold text-[var(--app-text-muted)]">
+              <div class="text-center">{{ i18n.t('tableConfig.include') }}</div>
+              <div class="" [attr.data-label]="i18n.t('tableConfig.sqlColumn')">{{ i18n.t('tableConfig.csvHeader') }}</div>
+              <div class="" [attr.data-label]="i18n.t('tableConfig.sqlColumn')">{{ i18n.t('tableConfig.sqlColumn') }}</div>
+              <div class="" [attr.data-label]="i18n.t('tableConfig.valueType')">{{ i18n.t('tableConfig.valueType') }}</div>
             </div>
             @for (map of config().parentMappings; track map.original) {
-              <div class="mapping-row grid min-w-[500px] grid-cols-12 items-center gap-2 py-2">
-                <div class="col-span-1 flex justify-center">
+              <div class="mapping-row">
+                <label class="mapping-include flex justify-center">
                   <input
                     type="checkbox"
+                    [attr.aria-label]="i18n.t('tableConfig.includeColumn', { column: map.original })"
                     [checked]="map.include"
                     [disabled]="isPrimaryKeySelected(map.original)"
                     (change)="updateParentMap(map.original, { include: $any($event.target).checked })"
                     class="ui-checkbox disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                </div>
-                <div class="col-span-4 truncate font-mono text-xs text-[var(--app-text)]" title="{{ map.original }}">
+                </label>
+                <div class="mapping-source font-mono text-xs text-[var(--app-text)]" title="{{ map.original }}">
                   {{ map.original }}
                 </div>
-                <div class="col-span-4">
+                <div class="" [attr.data-label]="i18n.t('tableConfig.sqlColumn')">
                   <input
                     type="text"
+                    [attr.aria-label]="i18n.t('tableConfig.columnSqlName', { column: map.original })"
                     [ngModel]="map.sqlName"
                     (change)="updateParentMap(map.original, { sqlName: $any($event.target).value })"
-                    class="ui-input !min-h-9 !px-2 !py-1 text-xs font-mono"
+                    class="ui-input mapping-input font-mono"
                   >
                 </div>
-                <div class="col-span-3">
+                <div class="" [attr.data-label]="i18n.t('tableConfig.valueType')">
                   <select
+                    [attr.aria-label]="i18n.t('tableConfig.columnType', { column: map.original })"
                     [ngModel]="map.valueType"
                     (ngModelChange)="updateParentType(map.original, $event)"
-                    class="ui-select !min-h-9 !px-2 !py-1 text-xs"
+                    class="ui-select mapping-input"
                   >
                     @for (valueType of valueTypes; track valueType) {
                       <option [value]="valueType">{{ i18n.t('tableConfig.valueTypes.' + valueType) }}</option>
@@ -227,13 +234,13 @@ import { ColumnValueType } from '../types/column-value-type';
             (change)="updateHasChild($event)"
             class="ui-checkbox"
           >
-          <span class="text-sm font-medium text-slate-700">{{ i18n.t('tableConfig.hasChildInSameFile') }}</span>
+          <span class="text-sm font-medium text-[var(--app-text)]">{{ i18n.t('tableConfig.hasChildInSameFile') }}</span>
         </label>
       </div>
 
       @if (config().hasChildInSameFile) {
-        <div class="relationship-surface mt-3 space-y-4 p-4 sm:ml-4">
-          <h4 class="text-sm font-semibold text-blue-800">{{ i18n.t('tableConfig.childTableSettings') }}</h4>
+        <div class="relationship-surface mt-3 space-y-4 p-4 sm:ml-4" animate.enter="relation-enter">
+          <h4 class="text-sm font-semibold text-[var(--app-accent)]">{{ i18n.t('tableConfig.childTableSettings') }}</h4>
 
           <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
@@ -280,8 +287,8 @@ import { ColumnValueType } from '../types/column-value-type';
               <div class="space-y-2 p-3">
                 @for (fkConfig of config().sameFileSelectedPkForeignKeys; track fkConfig.parentColumn; let index = $index) {
                   <div class="grid gap-2 md:grid-cols-2">
-                    <div class="rounded border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
-                      <div class="text-xs uppercase tracking-wide text-slate-500">{{ i18n.t('tableConfig.parentPkColumn') }}</div>
+                    <div class="rounded border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-[var(--app-text)]">
+                      <div class="text-xs uppercase tracking-wide text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.parentPkColumn') }}</div>
                       <div class="mt-1 font-mono">{{ fkConfig.parentColumn }}</div>
                     </div>
                     <div>
@@ -304,6 +311,8 @@ import { ColumnValueType } from '../types/column-value-type';
             <button
               type="button"
               class="ui-accordion-header"
+              [attr.aria-expanded]="showChildCols()"
+              [attr.aria-controls]="'child-mapping-' + config().id"
               (click)="toggleChildCols()"
             >
               <span>{{ i18n.t('tableConfig.childColumnMapping') }}</span>
@@ -315,40 +324,44 @@ import { ColumnValueType } from '../types/column-value-type';
               </div>
             </button>
 
-            <div class="ui-accordion-grid" [class.is-open]="showChildCols()">
-              <div class="ui-accordion-inner custom-scrollbar max-h-60 overflow-x-auto overflow-y-auto p-3 sm:max-h-72">
-                <div class="mb-2 grid min-w-[500px] grid-cols-12 gap-2 px-1 text-xs font-semibold text-[var(--app-text-muted)]">
-                  <div class="col-span-1 text-center">{{ i18n.t('tableConfig.include') }}</div>
-                  <div class="col-span-4">{{ i18n.t('tableConfig.csvHeader') }}</div>
-                  <div class="col-span-4">{{ i18n.t('tableConfig.sqlColumn') }}</div>
-                  <div class="col-span-3">{{ i18n.t('tableConfig.valueType') }}</div>
+            <div class="ui-accordion-grid" [class.is-open]="showChildCols()" [id]="'child-mapping-' + config().id"
+          [attr.inert]="showChildCols() ? null : ''" [attr.aria-hidden]="!showChildCols()">
+              <div class="ui-accordion-inner custom-scrollbar">
+                <div class="mapping-head mb-2 text-xs font-semibold text-[var(--app-text-muted)]">
+                  <div class="text-center">{{ i18n.t('tableConfig.include') }}</div>
+                  <div class="" [attr.data-label]="i18n.t('tableConfig.sqlColumn')">{{ i18n.t('tableConfig.csvHeader') }}</div>
+                  <div class="" [attr.data-label]="i18n.t('tableConfig.sqlColumn')">{{ i18n.t('tableConfig.sqlColumn') }}</div>
+                  <div class="" [attr.data-label]="i18n.t('tableConfig.valueType')">{{ i18n.t('tableConfig.valueType') }}</div>
                 </div>
                 @for (map of config().childMappings; track map.original) {
-                  <div class="mapping-row grid min-w-[500px] grid-cols-12 items-center gap-2 py-2">
-                    <div class="col-span-1 flex justify-center">
+                  <div class="mapping-row">
+                    <label class="mapping-include flex justify-center">
                       <input
                         type="checkbox"
-                        [checked]="map.include"
+                        [attr.aria-label]="i18n.t('tableConfig.includeColumn', { column: map.original })"
+                    [checked]="map.include"
                         (change)="updateChildMap(map.original, { include: $any($event.target).checked })"
                         class="ui-checkbox"
                       >
-                    </div>
-                    <div class="col-span-4 truncate font-mono text-xs text-[var(--app-text)]" title="{{ map.original }}">
+                    </label>
+                    <div class="mapping-source font-mono text-xs text-[var(--app-text)]" title="{{ map.original }}">
                       {{ map.original }}
                     </div>
-                    <div class="col-span-4">
+                    <div class="" [attr.data-label]="i18n.t('tableConfig.sqlColumn')">
                       <input
                         type="text"
-                        [ngModel]="map.sqlName"
+                        [attr.aria-label]="i18n.t('tableConfig.columnSqlName', { column: map.original })"
+                    [ngModel]="map.sqlName"
                         (change)="updateChildMap(map.original, { sqlName: $any($event.target).value })"
-                        class="ui-input !min-h-9 !px-2 !py-1 text-xs font-mono"
+                        class="ui-input mapping-input font-mono"
                       >
                     </div>
-                    <div class="col-span-3">
+                    <div class="" [attr.data-label]="i18n.t('tableConfig.valueType')">
                       <select
-                        [ngModel]="map.valueType"
+                        [attr.aria-label]="i18n.t('tableConfig.columnType', { column: map.original })"
+                    [ngModel]="map.valueType"
                         (ngModelChange)="updateChildType(map.original, $event)"
-                        class="ui-select !min-h-9 !px-2 !py-1 text-xs"
+                        class="ui-select mapping-input"
                       >
                         @for (valueType of valueTypes; track valueType) {
                           <option [value]="valueType">{{ i18n.t('tableConfig.valueTypes.' + valueType) }}</option>
@@ -362,7 +375,7 @@ import { ColumnValueType } from '../types/column-value-type';
           </div>
         </div>
       } @else {
-        <div class="mt-5 space-y-4 border-t border-slate-200 pt-5">
+        <div class="mt-5 space-y-4 border-t border-[var(--app-border)] pt-5">
           <div>
             <label [attr.for]="'external-parent-' + config().id" class="field-label">{{ i18n.t('tableConfig.parentTableDifferentFile') }}</label>
             <select
@@ -381,6 +394,7 @@ import { ColumnValueType } from '../types/column-value-type';
           </div>
 
           @if (externalParentTable()) {
+            <div class="relationship-surface space-y-4 pl-4" animate.enter="relation-enter">
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label [attr.for]="'external-target-' + config().id" class="field-label">{{ i18n.t('tableConfig.relationshipTargetMode') }}</label>
@@ -403,8 +417,8 @@ import { ColumnValueType } from '../types/column-value-type';
               <div class="space-y-2 p-3">
                 @for (mapping of config().externalRelationshipSourceMappings; track mapping.parentColumn; let index = $index) {
                   <div class="grid gap-2 md:grid-cols-2">
-                    <div class="rounded border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
-                      <div class="text-xs uppercase tracking-wide text-slate-500">{{ i18n.t('tableConfig.parentPkColumn') }}</div>
+                    <div class="rounded border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-[var(--app-text)]">
+                      <div class="text-xs uppercase tracking-wide text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.parentPkColumn') }}</div>
                       <div class="mt-1 font-mono">{{ mapping.parentColumn }}</div>
                     </div>
                     <div>
@@ -445,8 +459,8 @@ import { ColumnValueType } from '../types/column-value-type';
                 <div class="space-y-2 p-3">
                   @for (fkConfig of config().externalSelectedPkForeignKeys; track fkConfig.parentColumn; let index = $index) {
                     <div class="grid gap-2 md:grid-cols-2">
-                      <div class="rounded border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
-                        <div class="text-xs uppercase tracking-wide text-slate-500">{{ i18n.t('tableConfig.parentPkColumn') }}</div>
+                      <div class="rounded border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-3 py-2 text-xs text-[var(--app-text)]">
+                        <div class="text-xs uppercase tracking-wide text-[var(--app-text-muted)]">{{ i18n.t('tableConfig.parentPkColumn') }}</div>
                         <div class="mt-1 font-mono">{{ fkConfig.parentColumn }}</div>
                       </div>
                       <div>
@@ -464,6 +478,7 @@ import { ColumnValueType } from '../types/column-value-type';
                 </div>
               </div>
             }
+            </div>
           }
         </div>
       }
