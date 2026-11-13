@@ -216,5 +216,15 @@
     "resultDescription": "Revise as instruções geradas e copie o conteúdo ou exporte o arquivo .sql.",
     "importComplete": "Leitura dos arquivos concluída.",
     "localProcessing": "Processamento local no navegador"
+  },
+  "schema3d": {
+    "toggleShow": "Visualizar schema 3D",
+    "toggleHide": "Ocultar schema 3D",
+    "title": "Visualização 3D do schema",
+    "hint": "Arraste para girar. Tabelas selecionadas e relacionamentos pai/filho em tempo real.",
+    "nodesLabel": "tabelas",
+    "edgesLabel": "relações",
+    "canvasLabel": "Cena 3D interativa de tabelas e relacionamentos",
+    "webglUnavailable": "WebGL indisponível neste navegador; exibindo o resumo estrutural do schema abaixo."
   }
 }

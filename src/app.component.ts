@@ -2,6 +2,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, inject, signal } from '@angular/core';
 import { AppLoadingOverlayComponent } from './components/app-loading-overlay.component';
 import { PipelineHeaderComponent } from './components/pipeline-header.component';
+import { SchemaVisualizer3dComponent } from './components/schema-visualizer-3d.component';
 import { SqlOutputComponent } from './components/sql-output.component';
 import { TableConfigComponent } from './components/table-config.component';
 import { UploadComponent } from './components/upload.component';
@@ -24,6 +25,7 @@ import { SQL_OPERATIONS } from './types/sql-operation';
     PipelineHeaderComponent,
     UploadComponent,
     TableConfigComponent,
+    SchemaVisualizer3dComponent,
     SqlOutputComponent,
     AppLoadingOverlayComponent,
     GenerationIssuesComponent
@@ -42,6 +44,11 @@ export class AppComponent {
   importError = signal<string | null>(null);
   importConfirmed = signal(false);
   generationConfirmed = signal(false);
+  showSchema3d = signal(false);
+
+  toggleSchema3d() {
+    this.showSchema3d.update((current) => !current);
+  }
   readonly transformPose = computed<TransformPose>(() => {
     const step = this.pipeline.currentStep();
     return step === 1 ? 'source' : step === 2 ? 'structure' : 'result';

@@ -107,6 +107,18 @@
             </label>
           }
           @if (store.sqlOperation() === 'UPDATE' || store.sqlOperation() === 'DELETE') { <p class="ui-alert ui-alert-warning">{{ i18n.t('generation.primaryKeyNote') }}</p> }
+          @if (store.tables().length > 0) {
+            <div class="flex flex-col gap-3">
+              <div>
+                <button type="button" class="ui-secondary-button" [attr.aria-expanded]="showSchema3d()" (click)="toggleSchema3d()">
+                  {{ showSchema3d() ? i18n.t('schema3d.toggleHide') : i18n.t('schema3d.toggleShow') }}
+                </button>
+              </div>
+              @if (showSchema3d()) {
+                <app-schema-visualizer-3d></app-schema-visualizer-3d>
+              }
+            </div>
+          }
           <div class="space-y-8">
             @for (table of store.tables(); track table.id) {
               <app-table-config [config]="table" [tableOptions]="store.tableOptions()" (remove)="store.removeTable($event)"></app-table-config>
