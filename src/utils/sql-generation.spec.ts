@@ -260,4 +260,77 @@ describe('generateSqlResponse', () => {
       expect(insertIdx).toBeGreaterThan(createIdx);
     }
   });
+
+  it('generates CREATE TABLE for same-file parent-child with selected-pk', () => {
+    const table = createTableFixture({
+      sqlTableName: 'pedidos',
+      hasChildInSameFile: true,
+      childSqlTableName: 'pedido_itens',
+      relationshipTargetMode: 'selected-pk',
+      primaryKeyColumns: ['numero'],
+      columns: ['numero', 'cliente', 'produto'],
+      parentMappings: [
+        createMappingFixture('numero', { valueType: 'int' }),
+        createMappingFixture('cliente', { valueType: 'string' })
+      ],
+      childMappings: [createMappingFixture('produto', { valueType: 'string' })],
+      sameFileSelectedPkForeignKeys: [{ parentColumn: 'numero', fkColumnName: 'pedido_numero' }],
+      data: [{ numero: '10', cliente: 'ACME', produto: 'Mouse' }]
+    });
+
+    const response = generateSqlResponse([table], 'CREATE TABLE', 'pt-BR');
+
+    expect(response.ok).toBe(true);
+    if (response.ok) {
+      expect(response.sql).toContain('CREATE TABLE IF NOT EXISTS pedidos (');
+      expect(response.sql).toContain('PRIMARY KEY (numero)');
+      expect(response.sql).toContain('CREATE TABLE IF NOT EXISTS pedido_itens (');
+      expect(response.sql).toContain('pedido_numero INTEGER NOT NULL');
+      expect(response.sql).toContain('FOREIGN KEY (pedido_numero) REFERENCES pedidos(numero)');
+    }
+  });
+
+  it('emits multi-table CREATE TABLE (parents before children) before INSERT when includeCreateTable is true', () => {
+    const parent = createTableFixture({
+      id: 'parent',
+      sqlTableName: 'departamentos',
+      columns: ['id', 'nome'],
+      primaryKeyColumns: ['id'],
+      parentMappings: [
+        createMappingFixture('id', { valueType: 'int' }),
+        createMappingFixture('nome', { valueType: 'string' })
+      ],
+      data: [{ id: '1', nome: 'TI' }]
+    });
+
+    const child = createTableFixture({
+      id: 'child',
+      sqlTableName: 'funcionarios',
+      columns: ['id', 'dep_id', 'nome'],
+      primaryKeyColumns: ['id'],
+      parentMappings: [
+        createMappingFixture('id', { valueType: 'int' }),
+        createMappingFixture('nome', { valueType: 'string' })
+      ],
+      data: [{ id: '10', dep_id: '1', nome: 'Ana' }],
+      externalParentTableId: 'parent',
+      relationshipTargetMode: 'selected-pk',
+      externalRelationshipSourceMappings: [{ parentColumn: 'id', childColumn: 'dep_id' }],
+      externalSelectedPkForeignKeys: [{ parentColumn: 'id', fkColumnName: 'dep_id' }]
+    });
+
+    const response = generateSqlResponse([child, parent], 'INSERT', 'pt-BR', true);
+
+    expect(response.ok).toBe(true);
+    if (response.ok) {
+      const ddlParent = response.sql.indexOf('CREATE TABLE IF NOT EXISTS departamentos (');
+      const ddlChild = response.sql.indexOf('CREATE TABLE IF NOT EXISTS funcionarios (');
+      const insParent = response.sql.indexOf('INSERT INTO departamentos');
+      const insChild = response.sql.indexOf('INSERT INTO funcionarios');
+      expect(ddlParent).toBeGreaterThan(-1);
+      expect(ddlChild).toBeGreaterThan(ddlParent);
+      expect(insParent).toBeGreaterThan(ddlChild);
+      expect(insChild).toBeGreaterThan(insParent);
+    }
+  });
 });
