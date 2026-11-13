@@ -1,5 +1,6 @@
 import '@angular/compiler';
-import { Injector, signal } from '@angular/core';
+import { createComponent, Injector, provideZonelessChangeDetection, signal } from '@angular/core';
+import { createApplication } from '@angular/platform-browser';
 import { describe, expect, it, vi } from 'vitest';
 import { TableConfig } from '../models/table-config';
 import { SqlOperation } from '../types/sql-operation';
@@ -106,5 +107,54 @@ describe('SqlOutputComponent', () => {
     component.onGenerate();
     expect(requested).toHaveBeenCalledOnce();
     expect(storeMock.generate).not.toHaveBeenCalled();
+  });
+
+  it('renders CREATE TABLE operation, toggles includeCreateTable only on INSERT, and hides PK note for CREATE TABLE', async () => {
+    const storeMock = {
+      generatedSql: signal<string>(''),
+      tables: signal<Partial<TableConfig>[]>([]),
+      sqlOperation: signal<SqlOperation>('INSERT'),
+      includeCreateTable: signal(false),
+      lastGenerationDurationMs: signal<number | null>(null),
+      isGenerating: signal(false),
+      runtimeGenerationError: signal<string | null>(null),
+      generationErrors: signal<string[]>([]),
+      generationWarnings: signal<string[]>([]),
+      generationReport: signal(null),
+      generate: vi.fn(),
+      setOperation: vi.fn((op: SqlOperation) => storeMock.sqlOperation.set(op)),
+      setIncludeCreateTable: vi.fn((val: boolean) => storeMock.includeCreateTable.set(val))
+    };
+    const app = await createApplication({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: StoreService, useValue: storeMock },
+        { provide: PipelineStepService, useValue: { goToStep: vi.fn() } },
+        { provide: I18nService, useValue: { t: (key: string) => key } }
+      ]
+    });
+    const host = document.createElement('div');
+    const compRef = createComponent(SqlOutputComponent, { environmentInjector: app.injector, hostElement: host });
+    app.attachView(compRef.hostView);
+    await app.whenStable();
+
+    const buttons = Array.from(host.querySelectorAll('.ui-segmented-button')).map((b) => b.textContent?.trim());
+    expect(buttons).toEqual(['INSERT', 'UPDATE', 'DELETE', 'CREATE TABLE']);
+    expect(host.querySelector('input[type="checkbox"]')).not.toBeNull();
+    expect(host.textContent).not.toContain('generation.primaryKeyNote');
+
+    storeMock.setOperation('CREATE TABLE');
+    await app.whenStable();
+    expect(host.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(host.textContent).not.toContain('generation.primaryKeyNote');
+
+    storeMock.setOperation('UPDATE');
+    await app.whenStable();
+    expect(host.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(host.textContent).toContain('generation.primaryKeyNote');
+
+    app.detachView(compRef.hostView);
+    compRef.destroy();
+    app.destroy();
   });
 });
