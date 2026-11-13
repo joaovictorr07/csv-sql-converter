@@ -40,13 +40,14 @@ describe('SchemaVisualizer3dComponent', () => {
     });
 
     const host = document.createElement('div');
+    document.body.appendChild(host);
     const compRef = createComponent(SchemaVisualizer3dComponent, {
       environmentInjector: app.injector,
       hostElement: host
     });
     app.attachView(compRef.hostView);
-    await app.whenStable();
-    await Promise.resolve();
+    app.tick();
+    await new Promise((r) => setTimeout(r, 20));
     await app.whenStable();
 
     expect(sceneMock.mountScene).toHaveBeenCalledOnce();
@@ -56,6 +57,7 @@ describe('SchemaVisualizer3dComponent', () => {
 
     app.detachView(compRef.hostView);
     compRef.destroy();
+    host.remove();
     app.destroy();
   });
 
@@ -78,19 +80,21 @@ describe('SchemaVisualizer3dComponent', () => {
     });
 
     const host = document.createElement('div');
+    document.body.appendChild(host);
     const compRef = createComponent(SchemaVisualizer3dComponent, {
       environmentInjector: app.injector,
       hostElement: host
     });
     app.attachView(compRef.hostView);
-    await app.whenStable();
-    await Promise.resolve();
+    app.tick();
+    await new Promise((r) => setTimeout(r, 20));
     await app.whenStable();
 
     expect(sceneMock.mountScene).toHaveBeenCalledOnce();
 
     app.detachView(compRef.hostView);
     compRef.destroy();
+    host.remove();
     expect(dispose).toHaveBeenCalledOnce();
     app.destroy();
   });

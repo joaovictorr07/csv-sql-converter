@@ -1,13 +1,13 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
-  afterRenderEffect,
   computed,
+  effect,
   inject,
-  signal,
-  viewChild
+  signal
 } from '@angular/core';
 import { I18nService } from '../services/i18n.service';
 import { buildSchemaGraph, SchemaScene3dService, SchemaSceneHandle } from '../services/schema-scene3d.service';
@@ -36,7 +36,7 @@ import { ThemeService } from '../services/theme.service';
         <p class="ui-alert" role="status">{{ i18n.t('schema3d.webglUnavailable') }}</p>
       } @else {
         <div
-          #canvasHost
+          data-schema-canvas
           class="w-full h-64 rounded border border-current/15 overflow-hidden cursor-grab active:cursor-grabbing"
           [attr.aria-label]="i18n.t('schema3d.canvasLabel')"
         ></div>
@@ -54,14 +54,14 @@ import { ThemeService } from '../services/theme.service';
     </section>
   `
 })
-export class SchemaVisualizer3dComponent {
+export class SchemaVisualizer3dComponent implements AfterViewInit {
   i18n = inject(I18nService);
   private store = inject(StoreService);
   private theme = inject(ThemeService);
   private scene3d = inject(SchemaScene3dService);
+  private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyRef = inject(DestroyRef);
 
-  canvasHost = viewChild<ElementRef<HTMLElement>>('canvasHost');
   graph = computed(() => buildSchemaGraph(this.store.tables()));
   webglUnavailable = signal(false);
 
@@ -70,46 +70,10 @@ export class SchemaVisualizer3dComponent {
   private disposed = false;
 
   constructor() {
-    afterRenderEffect(() => {
-      const host = this.canvasHost()?.nativeElement;
-      const currentGraph = this.graph();
-      const isDark = this.theme.theme() === 'dark';
-
-      if (!host) {
-        return;
-      }
-
-      if (this.handle) {
-        this.handle.updateGraph(currentGraph);
-        this.handle.setTheme(isDark);
-        return;
-      }
-
-      if (this.mounting) {
-        return;
-      }
-
-      this.mounting = true;
-      void this.scene3d
-        .mountScene(host, currentGraph, { isDark })
-        .then((mounted) => {
-          this.mounting = false;
-          if (this.disposed) {
-            mounted?.dispose();
-            return;
-          }
-          if (!mounted) {
-            this.webglUnavailable.set(true);
-            return;
-          }
-          this.handle = mounted;
-          this.handle.updateGraph(this.graph());
-          this.handle.setTheme(this.theme.theme() === 'dark');
-        })
-        .catch(() => {
-          this.mounting = false;
-          this.webglUnavailable.set(true);
-        });
+    effect(() => {
+      this.graph();
+      this.theme.theme();
+      this.syncScene();
     });
 
     this.destroyRef.onDestroy(() => {
@@ -117,5 +81,51 @@ export class SchemaVisualizer3dComponent {
       this.handle?.dispose();
       this.handle = null;
     });
+  }
+
+  ngAfterViewInit() {
+    this.syncScene();
+  }
+
+  private syncScene() {
+    const host = this.elementRef.nativeElement.querySelector<HTMLElement>('[data-schema-canvas]');
+    const currentGraph = this.graph();
+    const isDark = this.theme.theme() === 'dark';
+
+    if (!host) {
+      return;
+    }
+
+    if (this.handle) {
+      this.handle.updateGraph(currentGraph);
+      this.handle.setTheme(isDark);
+      return;
+    }
+
+    if (this.mounting) {
+      return;
+    }
+
+    this.mounting = true;
+    void this.scene3d
+      .mountScene(host, currentGraph, { isDark })
+      .then((mounted) => {
+        this.mounting = false;
+        if (this.disposed) {
+          mounted?.dispose();
+          return;
+        }
+        if (!mounted) {
+          this.webglUnavailable.set(true);
+          return;
+        }
+        this.handle = mounted;
+        this.handle.updateGraph(this.graph());
+        this.handle.setTheme(this.theme.theme() === 'dark');
+      })
+      .catch(() => {
+        this.mounting = false;
+        this.webglUnavailable.set(true);
+      });
   }
 }
