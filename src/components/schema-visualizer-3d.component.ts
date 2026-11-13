@@ -3,8 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterRenderEffect,
   computed,
-  effect,
   inject,
   signal,
   viewChild
@@ -70,7 +70,7 @@ export class SchemaVisualizer3dComponent {
   private disposed = false;
 
   constructor() {
-    effect(() => {
+    afterRenderEffect(() => {
       const host = this.canvasHost()?.nativeElement;
       const currentGraph = this.graph();
       const isDark = this.theme.theme() === 'dark';
