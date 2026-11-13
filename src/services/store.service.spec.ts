@@ -28,30 +28,20 @@ describe('StoreService.generate', () => {
     loadingMock.track.mockClear();
   });
 
-  it('keeps the previous sql when generation fails in the worker response', async () => {
-    const injector = Injector.create({
+  function createStore() {
+    return Injector.create({
       providers: [
         StoreService,
-        {
-          provide: LoadingService,
-          useValue: loadingMock
-        },
-        {
-          provide: I18nService,
-          useValue: i18nMock
-        },
-        {
-          provide: SqlGenerationService,
-          useValue: sqlGenerationMock
-        },
-        {
-          provide: DOCUMENT,
-          useValue: document
-        }
+        { provide: LoadingService, useValue: loadingMock },
+        { provide: I18nService, useValue: i18nMock },
+        { provide: SqlGenerationService, useValue: sqlGenerationMock },
+        { provide: DOCUMENT, useValue: document }
       ]
-    });
+    }).get(StoreService);
+  }
 
-    const store = injector.get(StoreService);
+  it('keeps the previous sql when generation fails in the worker response', async () => {
+    const store = createStore();
     const table = createTableFixture({
       sqlTableName: 'pedidos',
       columns: ['id', 'valor_total_item'],
@@ -91,6 +81,30 @@ describe('StoreService.generate', () => {
     expect(store.generatedSql()).toBe('SELECT 1;');
     expect(store.generationReport()?.errors).toHaveLength(1);
     expect(store.generationReport()?.keptPreviousSql).toBe(true);
+  });
+
+  it('forwards includeCreateTable only when operation is INSERT', async () => {
+    const store = createStore();
+    const table = createTableFixture({
+      primaryKeyColumns: ['id'],
+      parentMappings: [createMappingFixture('id', { valueType: 'int' })],
+      data: [{ id: '1' }]
+    });
+    store.tables.set([table]);
+    sqlGenerationMock.generate.mockResolvedValue({ ok: true, sql: 'OK;', issues: [] });
+
+    store.setOperation('INSERT');
+    store.setIncludeCreateTable(true);
+    await store.generate();
+    expect(sqlGenerationMock.generate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ operation: 'INSERT', includeCreateTable: true })
+    );
+
+    store.setOperation('CREATE TABLE');
+    await store.generate();
+    expect(sqlGenerationMock.generate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ operation: 'CREATE TABLE', includeCreateTable: false })
+    );
   });
 });
 

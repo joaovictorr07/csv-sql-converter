@@ -47,6 +47,7 @@ export class StoreService {
   generationReport = signal<GenerationReport | null>(null);
   isGenerating = signal(false);
   sqlOperation = signal<SqlOperation>('INSERT');
+  includeCreateTable = signal(false);
   lastGenerationDurationMs = signal<number | null>(null);
 
   tableOptions = computed(() => {
@@ -280,6 +281,10 @@ export class StoreService {
     this.sqlOperation.set(operation);
   }
 
+  setIncludeCreateTable(include: boolean) {
+    this.includeCreateTable.set(include);
+  }
+
   async generate(): Promise<void> {
     if (this.isGenerating()) return;
 
@@ -312,6 +317,7 @@ export class StoreService {
           this.sqlGeneration.generate({
             tables: normalizeTablesForGeneration(this.tables()),
             operation: this.sqlOperation(),
+            includeCreateTable: this.sqlOperation() === 'INSERT' && this.includeCreateTable(),
             locale: this.i18n.locale()
           })
       );
