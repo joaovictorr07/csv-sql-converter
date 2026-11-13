@@ -67,7 +67,7 @@ export function validateSelectedTablesPreflight(tables: TableConfig[], operation
 
     validateOperationRequirements(table, operation, issues);
 
-    if (operation === 'INSERT') {
+    if (operation === 'INSERT' || operation === 'CREATE TABLE') {
       if (table.hasChildInSameFile) {
         validateSameFileRelationship(table, issues);
         continue;
@@ -209,7 +209,7 @@ function validateOperationRequirements(table: TableConfig, operation: SqlOperati
   const includedParentMappings = table.parentMappings.filter((mapping) => mapping.include);
   const pkMappings = getPrimaryKeyMappings(table, includedParentMappings);
 
-  if (operation === 'INSERT') {
+  if (operation === 'INSERT' || operation === 'CREATE TABLE') {
     if (!table.hasChildInSameFile && !table.externalParentTableId && includedParentMappings.length === 0) {
       issues.push({
         severity: 'error',

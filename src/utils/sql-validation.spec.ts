@@ -74,4 +74,25 @@ describe('validateSelectedTablesPreflight', () => {
 
     expect(issues.some((issue) => issue.code === 'RELATIONSHIP_SOURCE_COLUMN_TYPE_MISMATCH')).toBe(true);
   });
+
+  it('allows CREATE TABLE without primaryKeyColumns while still requiring at least one column', () => {
+    const validTable = createTableFixture({
+      sqlTableName: 'clientes',
+      columns: ['nome'],
+      primaryKeyColumns: [],
+      parentMappings: [createMappingFixture('nome', { valueType: 'string' })]
+    });
+
+    expect(validateSelectedTablesPreflight([validTable], 'CREATE TABLE')).toHaveLength(0);
+
+    const emptyTable = createTableFixture({
+      sqlTableName: 'clientes',
+      columns: ['nome'],
+      primaryKeyColumns: [],
+      parentMappings: [createMappingFixture('nome', { include: false })]
+    });
+
+    const issues = validateSelectedTablesPreflight([emptyTable], 'CREATE TABLE');
+    expect(issues.some((issue) => issue.code === 'INSERT_NO_COLUMNS_SELECTED')).toBe(true);
+  });
 });
