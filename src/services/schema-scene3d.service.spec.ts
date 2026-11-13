@@ -147,4 +147,41 @@ describe('SchemaScene3dService', () => {
     expect(disposeRenderer).toHaveBeenCalled();
     expect(container.contains(canvas)).toBe(false);
   });
+
+  it('respects prefers-reduced-motion via matchMedia and only schedules animation when motion is allowed', async () => {
+    const service = new SchemaScene3dService();
+    vi.spyOn(service, 'isWebglSupported').mockReturnValue(true);
+
+    const originalMatchMedia = window.matchMedia;
+    const rafSpy = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(() => 42);
+    const cafSpy = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => undefined);
+
+    const minimalThree = {
+      Scene: class { add() {} },
+      PerspectiveCamera: class { aspect = 1; position = { set: vi.fn() }; lookAt = vi.fn(); updateProjectionMatrix = vi.fn(); },
+      WebGLRenderer: class { domElement = document.createElement('canvas'); setSize = vi.fn(); setPixelRatio = vi.fn(); render = vi.fn(); dispose = vi.fn(); },
+      AmbientLight: class {},
+      DirectionalLight: class { position = { set: vi.fn() }; },
+      Group: class { children: unknown[] = []; rotation = { y: 0 }; add() {} remove() {} }
+    } as unknown as ThreeModule;
+
+    try {
+      window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+      const reducedHandle = await service.mountScene(document.createElement('div'), { nodes: [], edges: [] }, { loader: async () => minimalThree });
+      expect(service.prefersReducedMotion()).toBe(true);
+      expect(rafSpy).not.toHaveBeenCalled();
+      reducedHandle?.dispose();
+
+      window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+      const activeHandle = await service.mountScene(document.createElement('div'), { nodes: [], edges: [] }, { loader: async () => minimalThree });
+      expect(service.prefersReducedMotion()).toBe(false);
+      expect(rafSpy).toHaveBeenCalledOnce();
+      activeHandle?.dispose();
+      expect(cafSpy).toHaveBeenCalledWith(42);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      rafSpy.mockRestore();
+      cafSpy.mockRestore();
+    }
+  });
 });
