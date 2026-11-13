@@ -1,8 +1,17 @@
 import '@angular/compiler';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, createComponent, provideZonelessChangeDetection, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  createComponent,
+  provideZonelessChangeDetection,
+  signal,
+  ɵresolveComponentResources as resolveComponentResources
+} from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppComponent } from '../app.component';
 import { TableConfig } from '../models/table-config';
 import { I18nService } from '../services/i18n.service';
@@ -34,6 +43,12 @@ class SchemaToggleHostComponent {
 }
 
 describe('SchemaVisualizer3dComponent', () => {
+  beforeAll(async () => {
+    await resolveComponentResources((url) =>
+      Promise.resolve(new Response(readFileSync(resolve(process.cwd(), 'src', url.replace(/^\.\//, '')), 'utf8')))
+    );
+  });
+
   it('renders schema nodes and shows graceful fallback when WebGL is unavailable', async () => {
     const parent = createTableFixture({
       id: 'parent',
