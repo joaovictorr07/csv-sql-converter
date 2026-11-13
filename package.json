@@ -29,8 +29,7 @@
     "@angular/core": "^21.2.22",
     "@angular/forms": "^21.2.22",
     "@angular/platform-browser": "^21.2.22",
-    "rxjs": "^7.8.2",
-    "three": "^0.187.0"
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@angular/build": "^21.2.23",
@@ -39,7 +38,6 @@
     "@eslint/js": "^9.39.5",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^22.20.0",
-    "@types/three": "^0.187.0",
     "angular-eslint": "^21.4.0",
     "eslint": "^9.39.5",
     "jsdom": "^26.1.0",
