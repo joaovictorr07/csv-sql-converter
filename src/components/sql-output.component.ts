@@ -50,12 +50,18 @@ import { GenerationIssuesComponent } from './generation-issues.component';
         <fieldset class="configuration-fields" [disabled]="store.isGenerating()">
           <h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3>
           <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
-            @for (operation of ['INSERT', 'UPDATE', 'DELETE']; track operation) {
+            @for (operation of ['INSERT', 'UPDATE', 'DELETE', 'CREATE TABLE']; track operation) {
               <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
                 [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation($any(operation))">{{ operation }}</button>
             }
           </div>
-          @if (store.sqlOperation() !== 'INSERT') { <p class="field-hint">{{ i18n.t('generation.primaryKeyNote') }}</p> }
+          @if (store.sqlOperation() === 'INSERT') {
+            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" [checked]="store.includeCreateTable()" (change)="store.setIncludeCreateTable($any($event.target).checked)" />
+              <span>{{ i18n.t('generation.includeCreateTable') }}</span>
+            </label>
+          }
+          @if (store.sqlOperation() === 'UPDATE' || store.sqlOperation() === 'DELETE') { <p class="field-hint">{{ i18n.t('generation.primaryKeyNote') }}</p> }
           <button type="button" class="ui-primary-button w-full" [disabled]="store.tables().length === 0 || store.isGenerating()" (click)="onGenerate()">{{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }}</button>
         </fieldset>
         <dl class="result-metrics">

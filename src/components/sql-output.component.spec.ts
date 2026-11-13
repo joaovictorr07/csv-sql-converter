@@ -2,6 +2,7 @@ import '@angular/compiler';
 import { Injector, signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TableConfig } from '../models/table-config';
+import { SqlOperation } from '../types/sql-operation';
 import { I18nService } from '../services/i18n.service';
 import { PipelineStepService } from '../services/pipeline-step.service';
 import { StoreService } from '../services/store.service';
@@ -12,7 +13,8 @@ describe('SqlOutputComponent', () => {
     const storeMock = {
       generatedSql: signal<string>(sql),
       tables: signal<Partial<TableConfig>[]>(tables),
-      sqlOperation: signal<'INSERT' | 'UPDATE' | 'DELETE'>('INSERT'),
+      sqlOperation: signal<SqlOperation>('INSERT'),
+      includeCreateTable: signal(false),
       lastGenerationDurationMs: signal<number | null>(42),
       isGenerating: signal(false),
       runtimeGenerationError: signal<string | null>(null),
@@ -20,7 +22,8 @@ describe('SqlOutputComponent', () => {
       generationWarnings: signal<string[]>([]),
       generationReport: signal(null),
       generate: vi.fn(),
-      setOperation: vi.fn()
+      setOperation: vi.fn(),
+      setIncludeCreateTable: vi.fn()
     };
 
     const pipelineMock = {
