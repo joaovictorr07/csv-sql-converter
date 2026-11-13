@@ -34,6 +34,8 @@
   "generation": {
     "sqlOperation": "SQL Operation",
     "operationChoiceHint": "Define the SQL statement type to generate for tables in this batch.",
+    "includeCreateTable": "Include CREATE TABLE before INSERT",
+    "includeCreateTableHint": "Emits CREATE TABLE IF NOT EXISTS DDL statements (parents before children) before the INSERT statements.",
     "primaryKeyNote": "Note: UPDATE and DELETE require one or more valid Primary Key columns to be selected for each table.",
     "generateSql": "Generate SQL",
     "generating": "Generating...",

@@ -50,6 +50,7 @@ export interface ValidationIssue {
 export interface SqlGenerationRequest {
   tables: TableConfig[];
   operation: SqlOperation;
+  includeCreateTable?: boolean;
   locale: Locale;
 }
 

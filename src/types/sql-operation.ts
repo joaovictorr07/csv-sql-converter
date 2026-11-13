@@ -1,1 +1,1 @@
-export type SqlOperation = 'INSERT' | 'UPDATE' | 'DELETE';
+export type SqlOperation = 'INSERT' | 'UPDATE' | 'DELETE' | 'CREATE TABLE';

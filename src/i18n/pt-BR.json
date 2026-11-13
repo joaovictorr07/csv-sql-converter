@@ -34,6 +34,8 @@
   "generation": {
     "sqlOperation": "Operação SQL",
     "operationChoiceHint": "Defina o tipo de instrução SQL a ser gerada para as tabelas deste lote.",
+    "includeCreateTable": "Incluir CREATE TABLE antes do INSERT",
+    "includeCreateTableHint": "Emite os comandos DDL CREATE TABLE IF NOT EXISTS (pais antes de filhos) antes das instruções INSERT.",
     "primaryKeyNote": "Observação: UPDATE e DELETE exigem uma ou mais colunas de chave primária válidas selecionadas para cada tabela.",
     "generateSql": "Gerar SQL",
     "generating": "Gerando...",
