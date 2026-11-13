@@ -333,4 +333,42 @@ describe('generateSqlResponse', () => {
       expect(insChild).toBeGreaterThan(insParent);
     }
   });
+
+  it('infers NOT NULL on external selected-pk FK when child column name differs from parent column name', () => {
+    const parent = createTableFixture({
+      id: 'parent',
+      sqlTableName: 'departamentos',
+      columns: ['codigo_dep', 'nome'],
+      primaryKeyColumns: ['codigo_dep'],
+      parentMappings: [
+        createMappingFixture('codigo_dep', { valueType: 'int' }),
+        createMappingFixture('nome', { valueType: 'string' })
+      ],
+      data: [{ codigo_dep: '1', nome: 'TI' }]
+    });
+
+    const child = createTableFixture({
+      id: 'child',
+      sqlTableName: 'funcionarios',
+      columns: ['id', 'dep_ref', 'nome'],
+      primaryKeyColumns: ['id'],
+      parentMappings: [
+        createMappingFixture('id', { valueType: 'int' }),
+        createMappingFixture('nome', { valueType: 'string' })
+      ],
+      data: [{ id: '10', dep_ref: '1', nome: 'Ana' }],
+      externalParentTableId: 'parent',
+      relationshipTargetMode: 'selected-pk',
+      externalRelationshipSourceMappings: [{ parentColumn: 'codigo_dep', childColumn: 'dep_ref' }],
+      externalSelectedPkForeignKeys: [{ parentColumn: 'codigo_dep', fkColumnName: 'departamento_id' }]
+    });
+
+    const response = generateSqlResponse([child, parent], 'CREATE TABLE', 'pt-BR');
+
+    expect(response.ok).toBe(true);
+    if (response.ok) {
+      expect(response.sql).toContain('departamento_id INTEGER NOT NULL');
+      expect(response.sql).toContain('FOREIGN KEY (departamento_id) REFERENCES departamentos(codigo_dep)');
+    }
+  });
 });

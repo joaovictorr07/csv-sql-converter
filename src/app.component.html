@@ -94,7 +94,7 @@
           <div class="operation-row">
             <div><h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3><p class="field-hint">{{ i18n.t('generation.operationChoiceHint') }}</p></div>
             <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
-              @for (operation of ['INSERT', 'UPDATE', 'DELETE', 'CREATE TABLE']; track operation) {
+              @for (operation of sqlOperations; track operation) {
                 <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
                   [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation($any(operation))">{{ operation }}</button>
               }

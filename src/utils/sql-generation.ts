@@ -1347,7 +1347,12 @@ function appendForeignKeyColumnsAndConstraint(
     }
     if (!definedColumnNames.has(fkCol)) {
       const colType = mapColumnTypeToSql(parentMapping?.valueType ?? 'string');
-      const notNull = isColumnNotNull(parentTable, entry.parentColumn) && isColumnNotNull(childTable, entry.parentColumn)
+      const childCol =
+        childTable === parentTable
+          ? entry.parentColumn
+          : childTable.externalRelationshipSourceMappings.find((m) => m.parentColumn === entry.parentColumn)
+              ?.childColumn ?? entry.parentColumn;
+      const notNull = isColumnNotNull(parentTable, entry.parentColumn) && isColumnNotNull(childTable, childCol)
         ? ' NOT NULL'
         : '';
       columns.push(`${fkCol} ${colType}${notNull}`);

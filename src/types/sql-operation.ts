@@ -1,1 +1,2 @@
-export type SqlOperation = 'INSERT' | 'UPDATE' | 'DELETE' | 'CREATE TABLE';
+export const SQL_OPERATIONS = ['INSERT', 'UPDATE', 'DELETE', 'CREATE TABLE'] as const;
+export type SqlOperation = (typeof SQL_OPERATIONS)[number];

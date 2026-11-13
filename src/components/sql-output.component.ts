@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input
 import { I18nService } from '../services/i18n.service';
 import { PipelineStepService } from '../services/pipeline-step.service';
 import { StoreService } from '../services/store.service';
+import { SQL_OPERATIONS } from '../types/sql-operation';
 import { GenerationIssuesComponent } from './generation-issues.component';
 
 @Component({
@@ -50,7 +51,7 @@ import { GenerationIssuesComponent } from './generation-issues.component';
         <fieldset class="configuration-fields" [disabled]="store.isGenerating()">
           <h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3>
           <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
-            @for (operation of ['INSERT', 'UPDATE', 'DELETE', 'CREATE TABLE']; track operation) {
+            @for (operation of sqlOperations; track operation) {
               <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
                 [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation($any(operation))">{{ operation }}</button>
             }
@@ -77,6 +78,7 @@ export class SqlOutputComponent {
   i18n = inject(I18nService);
   store = inject(StoreService);
   pipeline = inject(PipelineStepService);
+  readonly sqlOperations = SQL_OPERATIONS;
   private destroyRef = inject(DestroyRef);
   confirmed = input(false);
   generateRequested = output<void>();

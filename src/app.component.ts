@@ -13,6 +13,7 @@ import { PipelineStepService } from './services/pipeline-step.service';
 import { StoreService } from './services/store.service';
 import { ThemeService } from './services/theme.service';
 import { Locale } from './types/locale';
+import { SQL_OPERATIONS } from './types/sql-operation';
 
 @Component({
   selector: 'app-root',
@@ -54,6 +55,7 @@ export class AppComponent {
   private focusedIssuesRevision = 0;
 
   locales: Locale[] = [...this.i18n.supportedLocales];
+  readonly sqlOperations = SQL_OPERATIONS;
 
   constructor() {
     effect(() => {
