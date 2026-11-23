@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -6,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const evidence = path.resolve(process.env.CSV_SQL_EVIDENCE_DIR || path.join(root, 'docs/design/editor'));
 const baseline = process.argv.includes('--baseline');
 const dist = path.join(root, 'dist');
-const output = path.join(root, 'docs/design/motion', baseline ? 'before' : 'after');
+const output = path.join(evidence, 'motion', baseline ? 'before' : 'after');
 await fs.mkdir(output, { recursive: true });
 const index = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
 const assets = [...new Set([...index.matchAll(/(?:src|href)="([^"<>]+\.(?:js|css))"/g)].map(m => m[1]))];
@@ -23,7 +25,9 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const systemChrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const executablePath = process.env.CSV_SQL_CHROME || (existsSync(systemChrome) ? systemChrome : undefined);
+const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
 const report = { date: new Date().toISOString(), passed: false, baseline, initialBytes, browser: browser.version(), samples: [], cases: [], errors: [] };
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 async function pageFor(options = {}) {
@@ -85,7 +89,7 @@ try {
     report.medians = { importMs: median(report.samples.map(s => s.importMs)), generationMs: median(report.samples.map(s => s.generationMs)) };
   });
   if (!baseline) {
-    const previous = JSON.parse(await fs.readFile(path.join(output, '../before/report.json'), 'utf8'));
+    const previous = JSON.parse(await fs.readFile(path.join(root, 'docs/design/editor/baseline.json'), 'utf8'));
     report.comparison = { addedBytes: initialBytes - previous.initialBytes, importRatio: report.medians.importMs / previous.medians.importMs, generationRatio: report.medians.generationMs / previous.medians.generationMs };
     assert.ok(report.comparison.addedBytes <= 10000, 'Motion exceeded 10 kB');
     report.comparison.needsPerformanceInvestigation = report.comparison.importRatio > 1.1 || report.comparison.generationRatio > 1.1;
@@ -116,7 +120,7 @@ try {
       await settle(page);
       assert.equal(await page.evaluate(() => window.signatures.filter(n => n === 'fragment-lock').length), 12);
       await page.locator('.theme-toggle-btn').click();
-      await page.locator('.language-option').nth(1).click();
+      await page.locator('.language-select').selectOption('en');
       for (let i = 0; i < 20; i++) {
         await go(page, 1);
         await go(page, 2);
@@ -127,7 +131,7 @@ try {
       assert.equal(await page.evaluate(() => window.motif === document.querySelector('.data-transform')), true);
       assert.equal(await page.locator('.completion-status').count(), 0);
       assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
-      assert.equal(await page.locator('.data-fragments i').count(), 6);
+      assert.equal(await page.locator('.data-cell').count(), 6);
       report.retainedAnimationsAfter20Cycles = 0;
       await page.close();
     });
@@ -169,6 +173,7 @@ try {
       await page.locator('#step-3-issues .previous-sql').waitFor();
       await page.waitForFunction(() => document.activeElement.id === 'step-3-issues');
       assert.equal(await page.locator('pre').textContent(), sql);
+      assert.ok(await page.locator('.ui-code-download').isEnabled());
       assert.equal(await page.locator('.completion-status').count(), 0);
       assert.equal(await page.locator('[data-cue=generation]').count(), 0);
       await page.close();

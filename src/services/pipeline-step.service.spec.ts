@@ -51,14 +51,24 @@ describe('PipelineStepService', () => {
     expect(service.currentStep()).toBe(2);
   });
 
-  it('advances to step 3 when tables or SQL exist', () => {
+  it('guards step 3 until SQL exists and allows the previous SQL without tables', () => {
     const fakeTable = { id: 't1', name: 'users' } as TableConfig;
-    const { service } = setup([fakeTable]);
+    const { service, storeMock } = setup([fakeTable]);
 
+    service.goToStep(2);
+    service.next();
+    service.goToStep(3);
+    expect(service.currentStep()).toBe(2);
+
+    storeMock.generatedSql.set('SELECT 1;');
     service.goToStep(3);
     expect(service.currentStep()).toBe(3);
-
     service.previous();
     expect(service.currentStep()).toBe(2);
+
+    storeMock.tables.set([]);
+    service.goToStep(1);
+    service.goToStep(3);
+    expect(service.currentStep()).toBe(3);
   });
 });

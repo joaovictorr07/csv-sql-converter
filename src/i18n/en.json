@@ -209,12 +209,18 @@
   },
   "workbench": {
     "importTitle": "Import CSV files",
-    "importDescription": "Select one or more CSV files to configure tables, columns, data types and relationships.",
-    "configTitle": "Configure tables and columns",
-    "configDescription": "Define SQL names, data types, primary keys and relationships.",
+    "importDescription": "Choose the files you want to convert to SQL.",
+    "configTitle": "Configure conversion",
+    "configDescription": "Choose an operation and review the files in this batch.",
     "resultTitle": "SQL output",
-    "resultDescription": "Review the generated statements and copy the content or export the .sql file.",
+    "resultDescription": "Review, copy, or export the generated script.",
     "importComplete": "File reading completed.",
-    "localProcessing": "Local processing in the browser"
+    "localProcessing": "Local processing in the browser",
+    "files": "Files",
+    "included": "Included in batch",
+    "excluded": "Excluded from batch",
+    "includeFile": "Include in batch",
+    "keysAndId": "Primary key and automatic ID",
+    "relationships": "Relationships"
   }
 }

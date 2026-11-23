@@ -119,6 +119,7 @@ async function run() {
     await tableCard.waitFor({ state: 'visible' });
 
     console.log('Passo 2: Configurando tratamento booleano...');
+    await tableCard.locator('details[data-section="booleans"] summary').click();
     const boolSelect = tableCard.locator('select[id^="boolean-mode-"]');
     await boolSelect.scrollIntoViewIfNeeded();
     await sleep(800);
@@ -132,6 +133,7 @@ async function run() {
     await sleep(1000);
 
     console.log('Passo 4: Habilitando ID automático...');
+    await tableCard.locator('details[data-section="keys"] summary').click();
     const autoIncCheckbox = tableCard.locator('label:has-text("Habilitar ID automático") input[type="checkbox"]');
     await autoIncCheckbox.scrollIntoViewIfNeeded();
     await autoIncCheckbox.check();

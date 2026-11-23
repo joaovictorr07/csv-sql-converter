@@ -12,10 +12,10 @@ import { GenerationIssuesComponent } from './generation-issues.component';
   imports: [GenerationIssuesComponent],
   template: `
     <div class="stage-top">
-      <div><p class="eyebrow">03 / {{ i18n.t('pipeline.step3Caption') }}</p>
+      <div>
         <h2 id="step-3-heading" tabindex="-1" class="stage-heading">{{ i18n.t('workbench.resultTitle') }}</h2>
         <p class="stage-description">{{ i18n.t('workbench.resultDescription') }}</p></div>
-      <button type="button" class="ui-secondary-button" [disabled]="store.isGenerating()" (click)="pipeline.goToStep(2)">← {{ i18n.t('pipeline.step2') }}</button>
+      <button type="button" class="ui-secondary-button" [disabled]="store.isGenerating() || store.tables().length === 0" (click)="pipeline.goToStep(2)">← {{ i18n.t('pipeline.step2') }}</button>
     </div>
     @if (confirmed()) {
       <div class="completion-status" role="status">{{ i18n.t('generation.complete') }}</div>
@@ -48,22 +48,24 @@ import { GenerationIssuesComponent } from './generation-issues.component';
         }
       </div>
       <aside class="result-tools">
-        <fieldset class="configuration-fields" [disabled]="store.isGenerating()">
-          <h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3>
-          <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
-            @for (operation of sqlOperations; track operation) {
-              <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
-                [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation($any(operation))">{{ operation }}</button>
-            }
+        <fieldset class="configuration-fields operation-toolbar" [disabled]="store.isGenerating()">
+          <div class="operation-row">
+            <h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3>
+            <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
+              @for (operation of sqlOperations; track operation) {
+                <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
+                  [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation(operation)">{{ operation }}</button>
+              }
+            </div>
           </div>
           @if (store.sqlOperation() === 'INSERT') {
-            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" [checked]="store.includeCreateTable()" (change)="store.setIncludeCreateTable($any($event.target).checked)" />
+            <label class="operation-detail">
+              <input class="ui-checkbox" type="checkbox" [checked]="store.includeCreateTable()" (change)="store.setIncludeCreateTable($any($event.target).checked)" />
               <span>{{ i18n.t('generation.includeCreateTable') }}</span>
             </label>
           }
-          @if (store.sqlOperation() === 'UPDATE' || store.sqlOperation() === 'DELETE') { <p class="field-hint">{{ i18n.t('generation.primaryKeyNote') }}</p> }
-          <button type="button" class="ui-primary-button w-full" [disabled]="store.tables().length === 0 || store.isGenerating()" (click)="onGenerate()">{{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }}</button>
+          @if (store.sqlOperation() === 'UPDATE' || store.sqlOperation() === 'DELETE') { <p class="operation-detail">{{ i18n.t('generation.primaryKeyNote') }}</p> }
+          <button type="button" class="ui-primary-button" [disabled]="store.tables().length === 0 || store.isGenerating()" (click)="onGenerate()">{{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }} <span aria-hidden="true">→</span></button>
         </fieldset>
         <dl class="result-metrics">
           <div><dt>{{ i18n.t('generation.telemetryRows') }}</dt><dd>{{ totalRows() }}</dd><p>{{ i18n.t('generation.currentConfig') }}</p></div>

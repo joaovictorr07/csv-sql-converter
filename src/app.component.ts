@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, signal } from '@angular/core';
 import { AppLoadingOverlayComponent } from './components/app-loading-overlay.component';
 import { PipelineHeaderComponent } from './components/pipeline-header.component';
 import { SqlOutputComponent } from './components/sql-output.component';
@@ -37,6 +37,7 @@ export class AppComponent {
   pipeline = inject(PipelineStepService);
   loading = inject(LoadingService);
   private document = inject(DOCUMENT);
+  private injector = inject(Injector);
 
   isImporting = signal(false);
   importError = signal<string | null>(null);
@@ -53,8 +54,12 @@ export class AppComponent {
   private focusBeforeGeneration: HTMLElement | null = null;
   private issuesFocusRevision = signal(0);
   private focusedIssuesRevision = 0;
+  private readonly openFileId = signal<string | null>(null);
+  readonly activeFileId = computed(() => {
+    const tables = this.store.tables();
+    return tables.find(table => table.id === this.openFileId())?.id ?? tables[0]?.id ?? null;
+  });
 
-  locales: Locale[] = [...this.i18n.supportedLocales];
   readonly sqlOperations = SQL_OPERATIONS;
 
   constructor() {
@@ -107,6 +112,8 @@ export class AppComponent {
         this.importConfirmed.set(complete);
         if (complete) this.transformCue.set({ revision: ++this.confirmationRevision, kind: 'import' });
         else this.issuesFocusRevision.update(revision => revision + 1);
+      } else if (this.importError()) {
+        this.issuesFocusRevision.update(revision => revision + 1);
       }
     } finally {
       this.isImporting.set(false);
@@ -137,11 +144,24 @@ export class AppComponent {
     this.i18n.setLocale(locale);
   }
 
+  openFile(id: string) {
+    this.openFileId.set(id);
+  }
+
+  removeFile(id: string) {
+    const tables = this.store.tables();
+    const index = tables.findIndex(table => table.id === id);
+    const nextId = tables[index + 1]?.id ?? tables[index - 1]?.id ?? null;
+    this.openFileId.set(nextId);
+    this.store.removeTable(id);
+    afterNextRender(() => {
+      const target = nextId ? this.document.getElementById('file-' + nextId) : this.document.getElementById('step-2-heading');
+      target?.focus();
+    }, { injector: this.injector });
+  }
+
   private cancelConfirmationMotion() {
     this.transformCue.update(cue => cue ? { ...cue, kind: null } : null);
   }
 
-  languageLabel(locale: Locale) {
-    return this.i18n.t(`languages.${locale}`);
-  }
 }

@@ -1,24 +1,21 @@
 <div class="app-shell" [attr.inert]="loading.state().active ? '' : null" [attr.aria-busy]="store.isGenerating() || isImporting()">
   <header class="app-header">
-    <div class="foundry-brand">
-      <div class="foundry-logo-emblem" aria-hidden="true">
-        <svg class="h-9 w-9" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">
-          <path d="M20 9H8V27H20 M38 9H26V18H38V27H26 M44 9L50 27L56 9" />
-          <path d="M20 37H8V46H20V55H8 M26 37H38V55H26V37 M34 51L40 57 M44 37V55H56" />
-        </svg>
+    <div class="app-frame header-inner">
+      <div class="foundry-brand">
+        <img src="assets/favicon.svg" width="32" height="32" alt="">
+        <h1 class="app-title">CSV SQL Converter</h1>
       </div>
-
-      <div>
-        <h1 class="app-title">{{ i18n.t('header.title') }}</h1>
-        <p class="app-subtitle">{{ i18n.t('header.subtitle') }}</p>
-      </div>
-    </div>
-
-    <div class="header-actions">
+      <div class="header-actions">
+        <select class="language-select" [attr.aria-label]="i18n.t('header.languageLabel')"
+          [value]="i18n.locale()" (change)="setLocale($any($event.target).value)">
+          <option value="pt-BR" lang="pt-BR">PT-BR</option>
+          <option value="en" lang="en">EN</option>
+        </select>
       <button
         type="button"
         class="theme-toggle-btn"
         [attr.aria-label]="i18n.t('header.themeToggle')"
+        [attr.aria-pressed]="theme.theme() === 'dark'"
         [title]="theme.theme() === 'dark' ? i18n.t('header.themeDark') : i18n.t('header.themeLight')"
         (click)="theme.toggleTheme()"
       >
@@ -32,54 +29,32 @@
           </svg>
         }
       </button>
-      <div class="language-control">
-        <span class="language-label">{{ i18n.t('header.languageLabel') }}</span>
-        <div class="language-options">
-          @for (locale of locales; track locale) {
-            <button
-              type="button"
-              class="language-option"
-              [class.is-active]="i18n.locale() === locale"
-              [attr.aria-pressed]="i18n.locale() === locale"
-              (click)="setLocale(locale)"
-            >
-              {{ languageLabel(locale) }}
-            </button>
-          }
-        </div>
       </div>
     </div>
   </header>
 
-
-  <div class="bench-ruler" aria-hidden="true"></div>
-  <app-pipeline-header [busy]="isImporting() || store.isGenerating()" [pose]="transformPose()" [cue]="transformCue()"></app-pipeline-header>
-  <main [attr.data-direction]="pipeline.direction()">
+  <app-pipeline-header class="app-frame" [busy]="isImporting() || store.isGenerating()" [pose]="transformPose()" [cue]="transformCue()"></app-pipeline-header>
+  <main class="app-frame">
     @if (pipeline.currentStep() === 1) {
       <section aria-labelledby="step-1-heading">
         <div class="stage-top">
-          <div><p class="eyebrow">01 / {{ i18n.t('pipeline.step1Caption') }}</p>
+          <div>
             <h2 id="step-1-heading" tabindex="-1" class="stage-heading">{{ i18n.t('workbench.importTitle') }}</h2>
             <p class="stage-description">{{ i18n.t('workbench.importDescription') }}</p></div>
           @if (store.tables().length > 0) {
             <button type="button" class="ui-secondary-button" [disabled]="isImporting()" (click)="pipeline.goToStep(2)">{{ i18n.t('pipeline.step2') }} →</button>
           }
         </div>
-        @if (importError()) { <p class="ui-alert ui-alert-error" role="alert">{{ importError() }}</p> }
+        @if (importError()) { <p id="step-1-issues" tabindex="-1" class="ui-alert ui-alert-error" role="alert">{{ importError() }}</p> }
         <app-upload [busy]="isImporting()" (filesUploaded)="onFiles($event)"></app-upload>
       </section>
     }
     @if (pipeline.currentStep() === 2) {
       <section aria-labelledby="step-2-heading">
         <div class="stage-top">
-          <div><p class="eyebrow">02 / {{ i18n.t('pipeline.step2Caption') }}</p>
+          <div>
             <h2 id="step-2-heading" tabindex="-1" class="stage-heading">{{ i18n.t('workbench.configTitle') }}</h2>
-            <p class="stage-description">{{ i18n.t('workbench.configDescription') }}</p></div>
-          <div class="stage-actions">
-            <button type="button" class="ui-secondary-button" [disabled]="store.isGenerating()" (click)="pipeline.goToStep(1)">← {{ i18n.t('pipeline.back') }}</button>
-            @if (store.generatedSql()) {
-              <button type="button" class="ui-secondary-button" [disabled]="store.isGenerating()" (click)="pipeline.goToStep(3)">{{ i18n.t('pipeline.step3') }} →</button>
-            }
+            <p class="stage-description">{{ i18n.t('workbench.configDescription') }}</p>
           </div>
         </div>
         @if (importConfirmed()) {
@@ -91,33 +66,55 @@
           </section>
         }
         <fieldset class="configuration-fields" [disabled]="store.isGenerating() || isImporting()">
-          <div class="operation-row">
-            <div><h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3><p class="field-hint">{{ i18n.t('generation.operationChoiceHint') }}</p></div>
-            <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
-              @for (operation of sqlOperations; track operation) {
-                <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
-                  [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation($any(operation))">{{ operation }}</button>
-              }
+          <div class="operation-toolbar">
+            <div class="operation-row">
+              <h3 class="field-label">{{ i18n.t('generation.sqlOperation') }}</h3>
+              <div class="ui-segmented" role="group" [attr.aria-label]="i18n.t('generation.sqlOperation')">
+                @for (operation of sqlOperations; track operation) {
+                  <button type="button" class="ui-segmented-button" [class.is-active]="store.sqlOperation() === operation"
+                    [attr.aria-pressed]="store.sqlOperation() === operation" (click)="store.setOperation(operation)">{{ operation }}</button>
+                }
+              </div>
+            </div>
+            @if (store.sqlOperation() === 'INSERT') {
+              <label class="operation-detail">
+                <input type="checkbox" class="ui-checkbox" [checked]="store.includeCreateTable()" (change)="store.setIncludeCreateTable($any($event.target).checked)" />
+                {{ i18n.t('generation.includeCreateTable') }}
+              </label>
+            }
+            @if (store.sqlOperation() === 'UPDATE' || store.sqlOperation() === 'DELETE') {
+              <p class="operation-detail">{{ i18n.t('generation.primaryKeyNote') }}</p>
+            }
+            <div class="action-row">
+              <button type="button" class="ui-primary-button" [disabled]="!pipeline.hasTables() || store.isGenerating()" (click)="onGenerate()">
+                {{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }} <span aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
-          @if (store.sqlOperation() === 'INSERT') {
-            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" [checked]="store.includeCreateTable()" (change)="store.setIncludeCreateTable($any($event.target).checked)" />
-              <span>{{ i18n.t('generation.includeCreateTable') }}</span>
-            </label>
+          @if (pipeline.hasTables()) {
+            <div class="file-workspace">
+              <aside class="file-sidebar" aria-labelledby="file-list-heading">
+                <h3 id="file-list-heading">{{ i18n.t('workbench.files') }}</h3>
+                <ul class="file-list">
+                  @for (table of store.tables(); track table.id) {
+                    <li><button type="button" class="file-item" [id]="'file-' + table.id"
+                      [attr.aria-controls]="'sheet-' + table.id" [attr.aria-pressed]="activeFileId() === table.id" (click)="openFile(table.id)">
+                      <span>{{ table.name }}</span>
+                      <small>{{ i18n.t(table.selected ? 'workbench.included' : 'workbench.excluded') }}</small>
+                    </button></li>
+                  }
+                </ul>
+              </aside>
+              <div class="file-sheets">
+                @for (table of store.tables(); track table.id) {
+                  <app-table-config [id]="'sheet-' + table.id" [hidden]="activeFileId() !== table.id" [config]="table"
+                    [tableOptions]="store.tableOptions()" (remove)="removeFile($event)"></app-table-config>
+                }
+              </div>
+            </div>
+          } @else {
+            <button type="button" class="ui-secondary-button" (click)="pipeline.goToStep(1)">{{ i18n.t('upload.select') }}</button>
           }
-          @if (store.sqlOperation() === 'UPDATE' || store.sqlOperation() === 'DELETE') { <p class="ui-alert ui-alert-warning">{{ i18n.t('generation.primaryKeyNote') }}</p> }
-          <div class="space-y-8">
-            @for (table of store.tables(); track table.id) {
-              <app-table-config [config]="table" [tableOptions]="store.tableOptions()" (remove)="store.removeTable($event)"></app-table-config>
-            }
-          </div>
-          <div class="action-row">
-            <button type="button" class="ui-secondary-button" (click)="pipeline.goToStep(1)">← {{ i18n.t('pipeline.back') }}</button>
-            <button type="button" class="ui-primary-button" [disabled]="store.tables().length === 0 || store.isGenerating()" (click)="onGenerate()">
-              {{ store.isGenerating() ? i18n.t('generation.generating') : i18n.t('generation.generateSql') }} →
-            </button>
-          </div>
         </fieldset>
       </section>
     }
@@ -127,6 +124,5 @@
       </section>
     }
   </main>
-  <footer class="bench-footer"><span>CSV → SQL</span><span>{{ i18n.t('workbench.localProcessing') }}</span></footer>
 </div>
 <app-loading-overlay></app-loading-overlay>

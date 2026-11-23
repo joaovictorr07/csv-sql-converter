@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -6,13 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const evidence = path.resolve(process.env.CSV_SQL_EVIDENCE_DIR || path.join(root, 'docs/design/editor'));
 const dist = path.join(root, 'dist');
-const output = path.join(root, 'docs/design/screenshots');
+const output = path.join(evidence, 'screenshots');
 const builtIndex = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
 const initialFiles = [...new Set([...builtIndex.matchAll(/(?:src|href)="([^"<>]+\.(?:js|css))"/g)].map(match => match[1]))];
 const initialBytes = (await Promise.all(initialFiles.map(file => fs.stat(path.join(dist, file))))).reduce((total, file) => total + file.size, 0);
 await fs.mkdir(output, { recursive: true });
-const mime = { '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
+const mime = { '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
 const server = http.createServer(async (req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   const file = path.resolve(dist, '.' + (pathname === '/' ? '/index.html' : pathname));
@@ -22,7 +24,9 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const systemChrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const executablePath = process.env.CSV_SQL_CHROME || (existsSync(systemChrome) ? systemChrome : undefined);
+const browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
 const fontNames = (await fs.readdir(path.join(dist, 'assets/fonts'))).filter(file => file.endsWith('.woff2'));
 const fontBytes = (await Promise.all(fontNames.map(file => fs.stat(path.join(dist, 'assets/fonts', file))))).reduce((total, file) => total + file.size, 0);
 const report = { date: new Date().toISOString(), cases: [], layouts: [], benchmark: null, errors: [], consoleErrors: [], externalRequests: [],
@@ -43,11 +47,22 @@ async function pageFor() {
 async function test(name, task) { await task(); report.cases.push(name); console.log(`OK: ${name}`); }
 async function upload(page, files) {
   await page.locator('input[type=file]').setInputFiles(files.map(file => path.join(root, 'examples', file)));
-  await page.locator('app-table-config').last().waitFor();
+  await page.locator('app-table-config:visible').waitFor();
 }
 async function go(page, step) {
   await page.locator('.pipeline-step-item').nth(step - 1).click();
   await page.locator(`#step-${step}-heading`).waitFor();
+}
+async function openFile(page, name) {
+  const button = page.locator('.file-item').filter({ has: page.getByText(name, { exact: true }) });
+  await button.click();
+  const table = page.locator('#' + await button.getAttribute('aria-controls'));
+  await table.waitFor();
+  return table;
+}
+async function reveal(table, section) {
+  const details = table.locator(`details[data-section="${section}"]`);
+  if (await details.getAttribute('open') === null) await details.locator('summary').click();
 }
 async function generate(page) {
   const before = await page.locator('pre').count() ? await page.locator('pre').textContent() : null;
@@ -71,6 +86,7 @@ try {
     await (await picker).setFiles(path.join(root, 'examples/departamentos.csv'));
     await page.locator('app-table-config').waitFor();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'step-2-heading');
+    assert.equal(await page.locator('#step-2-heading').evaluate(element => getComputedStyle(element).outlineStyle), 'solid');
     const accordion = page.locator('.ui-accordion-header').first();
     assert.equal(await accordion.getAttribute('aria-expanded'), 'false');
     const region = page.locator('.ui-accordion-grid').first();
@@ -100,6 +116,7 @@ try {
     }
     const previous = await page.locator('pre').textContent();
     await page.getByRole('button', { name: '← Configuração', exact: true }).click();
+    await reveal(page.locator('app-table-config'), 'keys');
     await page.locator('app-table-config').getByLabel('codigo', { exact: true }).uncheck();
     await page.locator('.action-row .ui-primary-button').click();
     await page.locator('#step-2-issues .previous-sql').waitFor();
@@ -119,6 +136,7 @@ try {
     const table = page.locator('app-table-config');
     assert.equal(await table.locator('select[id^=delimiter]').inputValue(), ';');
     await table.locator('input[id^=sql-table-name]').fill('tb_produtos');
+    await reveal(table, 'booleans');
     await table.locator('select[id^=boolean-mode]').selectOption('TRUE_FALSE');
     await table.locator('.ui-accordion-header').click();
     for (const [column, type] of [['preco_unitario', 'decimal'], ['estoque_qtd', 'int'], ['em_promocao', 'bool']]) {
@@ -141,8 +159,10 @@ try {
     await upload(page, ['dirbi.csv']);
     const parent = page.locator('app-table-config');
     await parent.locator('input[id^=sql-table-name]').fill('dirbi_beneficios');
+    await reveal(parent, 'keys');
     for (const key of ['cnpj', 'beneficio_codigo']) await parent.getByLabel(key, { exact: true }).check();
     await parent.getByLabel('Habilitar ID automático', { exact: true }).check();
+    await reveal(parent, 'relationships');
     await parent.getByLabel('Gerar tabela filha a partir deste mesmo CSV', { exact: true }).check();
     await parent.locator('input[id^=child-table-name]').fill('dirbi_receitas');
     await parent.locator('input[id^=same-file-fk]').fill('dirbi_beneficio_id');
@@ -157,7 +177,8 @@ try {
     assert.match(await page.locator('pre').textContent(), /dirbi_beneficio_id/);
     await go(page, 1);
     await upload(page, ['classificacoes-tributarias.csv']);
-    const child = page.locator('app-table-config').last();
+    const child = await openFile(page, 'classificacoes-tributarias');
+    await reveal(child, 'relationships');
     await child.locator('select[id^=external-parent]').selectOption({ label: 'dirbi' });
     const mappings = child.locator('select[id^=external-source]');
     for (const [index, key] of ['periodo', 'cnpj', 'beneficio_codigo'].entries()) await mappings.nth(index).selectOption({ label: key });
@@ -167,13 +188,16 @@ try {
     assert.match(validSql, /INSERT INTO classificacoes_tributarias/);
     await go(page, 1);
     await upload(page, ['classificacoes-tributarias-invalido.csv']);
-    const invalid = page.locator('app-table-config').last();
+    const invalid = await openFile(page, 'classificacoes-tributarias-invalido');
+    await reveal(invalid, 'relationships');
     await invalid.locator('select[id^=external-parent]').selectOption({ label: 'dirbi' });
     for (const [index, key] of ['periodo', 'cnpj', 'beneficio_codigo'].entries()) await invalid.locator('select[id^=external-source]').nth(index).selectOption({ label: key });
+    await openFile(page, 'dirbi');
     await page.locator('.action-row .ui-primary-button').click();
     await page.locator('#step-2-issues .previous-sql').waitFor();
     assert.equal(await page.locator('.pipeline-step-item[aria-current=step] .pipeline-step-number').innerText(), '02');
     assert.equal(await page.locator('app-table-config').count(), 3);
+    assert.match(await page.locator('.file-item[aria-pressed=true]').innerText(), /^dirbi/);
     await page.waitForFunction(() => document.activeElement.id === 'step-2-issues');
     await go(page, 3);
     assert.equal(await page.locator('pre').textContent(), validSql);
@@ -224,8 +248,9 @@ try {
     await go(page, 1);
     page.expectedReadError = true;
     await page.locator('input[type=file]').setInputFiles({ name: 'failed.csv', mimeType: 'text/csv', buffer: Buffer.from('id\n1') });
-    await page.locator('.ui-alert-error').waitFor();
-    assert.equal(await page.locator('.pipeline-step-item[aria-current=step] .pipeline-step-number').innerText(), '01');
+    await page.locator('#step-1-issues').waitFor();
+    assert.equal(await page.locator('.pipeline-step-item[aria-current=step] .pipeline-step-number').textContent(), '01');
+    await page.waitForFunction(() => document.activeElement.id === 'step-1-issues');
     await page.close();
   });
 
@@ -238,6 +263,12 @@ try {
     assert.equal(await page.locator('.app-shell').getAttribute('inert'), '');
     assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-loading-focus')), true);
     assert.equal(await page.locator('.activity-track span').count(), 1);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.locator('.activity-track.is-paused').waitFor();
+    assert.equal(await page.locator('.activity-track span').evaluate(e => getComputedStyle(e).animationPlayState), 'paused');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await page.locator('.activity-track span').evaluate(e => getComputedStyle(e).animationName), 'none');
     await page.locator('pre').waitFor();
@@ -254,7 +285,6 @@ try {
     const page = await pageFor();
     await screenshot(page, 'app-import-light.png');
     await upload(page, ['departamentos.csv']);
-    await page.locator('.ui-accordion-header').first().click();
     await screenshot(page, 'app-config-light.png');
     await page.locator('.action-row .ui-primary-button').click();
     await page.locator('pre').waitFor();
@@ -264,7 +294,7 @@ try {
     for (const theme of ['dark', 'light']) {
       if (theme === 'light') await page.locator('.theme-toggle-btn').click();
       for (const locale of ['pt-BR', 'en']) {
-        await page.locator('.language-option').nth(locale === 'en' ? 1 : 0).click();
+        await page.locator('.language-select').selectOption(locale);
         for (const width of [320, 390, 768, 1440]) {
           await page.setViewportSize({ width, height: 1000 });
           for (const step of [1, 2, 3]) {
@@ -277,16 +307,24 @@ try {
         }
       }
     }
-    await page.locator('.language-option').first().click();
+    await page.locator('.language-select').selectOption('pt-BR');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() => { document.body.style.zoom = '2'; });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    for (const step of [1, 2, 3]) {
+      await go(page, step);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow at 200% zoom in step ${step}`);
+    }
     await page.evaluate(() => { document.body.style.zoom = ''; });
     await page.locator('.theme-toggle-btn').click();
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 390, height: 820 });
     await screenshot(page, 'app-result-mobile.png');
     await go(page, 2);
-    await page.locator('.ui-accordion-header').first().click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const generateButton = await page.locator('.action-row .ui-primary-button').boundingBox();
+    assert.ok(generateButton.y >= 0 && generateButton.y + generateButton.height <= 820, 'Generate SQL must be visible without scrolling');
+    report.mobileGenerateTop = Math.round(generateButton.y);
+    const operations = await page.locator('.ui-segmented-button').evaluateAll(buttons => buttons.map(button => button.offsetTop));
+    assert.deepEqual([...new Set(operations)].map(top => operations.filter(value => value === top).length), [2, 2]);
     await screenshot(page, 'app-config-mobile.png');
     await page.close();
   });
@@ -337,6 +375,7 @@ try {
       }
       if (kind === 'preflight') {
         await page.getByRole('button', { name: 'UPDATE', exact: true }).click();
+        await reveal(page.locator('app-table-config'), 'keys');
         await page.locator('app-table-config').getByLabel('codigo', { exact: true }).uncheck();
       }
       if (kind === 'runtime') {
@@ -365,28 +404,64 @@ try {
     }
   });
 
-  await test('Alinhamento dos campos, colunas de mapeamento e espaçamento entre arquivos', async () => {
+  await test('Ficha ativa, inclusão, preservação de edições e foco após remover arquivo', async () => {
     const page = await pageFor();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await upload(page, ['departamentos.csv', 'produtos.csv']);
-    const table = page.locator('app-table-config').first();
+    await upload(page, ['departamentos.csv', 'produtos.csv', 'dirbi.csv']);
+    assert.equal(await page.locator('.file-item').first().getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('app-table-config:visible').count(), 1);
+    const original = await openFile(page, 'departamentos');
+    await original.locator('input[id^=sql-table-name]').fill('departamentos_revisados');
+    await original.getByLabel('Incluir no lote').uncheck();
+    assert.match(await page.locator('.file-item[aria-pressed=true]').innerText(), /Fora do lote/);
+    await openFile(page, 'produtos');
+    assert.ok(await page.locator('app-table-config:visible').getByLabel('Incluir no lote').isChecked());
+    await openFile(page, 'departamentos');
+    assert.equal(await original.locator('input[id^=sql-table-name]').inputValue(), 'departamentos_revisados');
+    await go(page, 1);
+    await go(page, 2);
+    assert.match(await page.locator('.file-item[aria-pressed=true]').innerText(), /departamentos/);
+    const table = await openFile(page, 'produtos');
     await table.locator('.ui-accordion-header').first().click();
-    const fields = await table.evaluate(table => {
-      const selectors = ['.table-sheet-header', 'select[id^=delimiter]', 'input[id^=sql-table-name]', 'input[id^=auto-id-column]'];
-      return selectors.map(selector => table.querySelector(selector).getBoundingClientRect().left);
-    });
-    for (const left of fields) assert.ok(Math.abs(left - fields[0]) < 1, 'Misaligned configuration field');
     const mapping = await table.evaluate(table => {
       const header = [...table.querySelector('.mapping-head').children];
       const row = [...table.querySelector('.mapping-row').children];
       return header.map((cell, index) => ({ header: cell.getBoundingClientRect().left, row: row[index].getBoundingClientRect().left }));
     });
     for (const pair of mapping) assert.ok(Math.abs(pair.header - pair.row) < 1, 'Misaligned mapping column');
-    const gap = await page.locator('app-table-config').evaluateAll(tables => tables[1].getBoundingClientRect().top - tables[0].getBoundingClientRect().bottom);
-    assert.ok(gap >= 31, 'Missing spacing between file components');
     await screenshot(page, 'app-config-aligned-desktop.png');
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 390, height: 820 });
     await screenshot(page, 'app-config-aligned-mobile.png');
+    for (const selection of ['middle', 'last']) {
+      const item = selection === 'middle' ? page.locator('.file-item').nth(1) : page.locator('.file-item').last();
+      await item.click();
+      const activeItems = await page.locator('.file-item').evaluateAll(buttons => buttons.map(button => button.id));
+      const expectedFocus = activeItems[selection === 'middle' ? 2 : 0];
+      const currentSheet = page.locator('#' + await item.getAttribute('aria-controls'));
+      await currentSheet.getByRole('button', { name: 'Remover', exact: true }).click();
+      await page.waitForFunction(id => document.activeElement.id === id, expectedFocus);
+      assert.equal(await page.locator('.file-item[aria-pressed=true]').getAttribute('id'), expectedFocus);
+    }
+    await page.close();
+  });
+
+  await test('Resultado exige SQL válido, CREATE TABLE e INSERT com DDL', async () => {
+    const page = await pageFor();
+    await upload(page, ['departamentos.csv']);
+    const result = page.locator('.pipeline-step-item').nth(2);
+    assert.ok(await result.isDisabled());
+    await page.getByRole('button', { name: 'CREATE TABLE', exact: true }).click();
+    await page.locator('.action-row .ui-primary-button').click();
+    await page.locator('pre').waitFor();
+    const ddl = await page.locator('pre').textContent();
+    assert.match(ddl, /CREATE TABLE IF NOT EXISTS departamentos/);
+    assert.doesNotMatch(ddl, /INSERT INTO/);
+    assert.ok(await result.isEnabled());
+    await page.getByRole('button', { name: 'INSERT', exact: true }).click();
+    await page.getByLabel('Incluir CREATE TABLE antes do INSERT').check();
+    await generate(page);
+    const insert = await page.locator('pre').textContent();
+    assert.ok(insert.indexOf('CREATE TABLE') >= 0 && insert.indexOf('CREATE TABLE') < insert.indexOf('INSERT INTO'));
     await page.close();
   });
 
@@ -412,7 +487,7 @@ try {
   assert.deepEqual(report.externalRequests, []);
   console.log(JSON.stringify({ passed: report.cases.length, layouts: report.layouts.length, benchmark: report.benchmark }));
 } finally {
-  await fs.writeFile(path.join(root, 'docs/design/validation.json'), JSON.stringify(report, null, 2) + '\n');
+  await fs.writeFile(path.join(evidence, 'validation.json'), JSON.stringify(report, null, 2) + '\n');
   await browser.close();
   await new Promise(resolve => server.close(resolve));
 }

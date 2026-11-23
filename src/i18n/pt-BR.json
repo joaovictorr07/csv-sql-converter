@@ -209,12 +209,18 @@
   },
   "workbench": {
     "importTitle": "Importar arquivos CSV",
-    "importDescription": "Selecione um ou mais arquivos CSV para configurar tabelas, colunas, tipos de dados e relacionamentos.",
-    "configTitle": "Configurar tabelas e colunas",
-    "configDescription": "Defina os nomes SQL, os tipos de dados, as chaves primárias e os relacionamentos.",
+    "importDescription": "Escolha os arquivos que você quer converter em SQL.",
+    "configTitle": "Configurar conversão",
+    "configDescription": "Escolha a operação e revise os arquivos do lote.",
     "resultTitle": "Resultado SQL",
-    "resultDescription": "Revise as instruções geradas e copie o conteúdo ou exporte o arquivo .sql.",
+    "resultDescription": "Revise, copie ou exporte o script gerado.",
     "importComplete": "Leitura dos arquivos concluída.",
-    "localProcessing": "Processamento local no navegador"
+    "localProcessing": "Processamento local no navegador",
+    "files": "Arquivos",
+    "included": "Incluído no lote",
+    "excluded": "Fora do lote",
+    "includeFile": "Incluir no lote",
+    "keysAndId": "Chave primária e ID automático",
+    "relationships": "Relacionamentos"
   }
 }

@@ -19,7 +19,7 @@ export class PipelineStepService {
     if (step === 2 && !this.hasTables()) {
       return;
     }
-    if (step === 3 && !this.hasTables() && !this.hasSql()) {
+    if (step === 3 && !this.hasSql()) {
       return;
     }
     this.direction.set(step >= this.currentStep() ? 'forward' : 'backward');
