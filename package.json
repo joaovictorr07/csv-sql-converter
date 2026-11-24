@@ -20,8 +20,7 @@
     "test": "vitest run",
     "check": "npm run lint && npm test && npm run build",
     "record:demo": "node scripts/record-demo.mjs",
-    "check:ui": "node scripts/check-workbench.mjs",
-    "check:motion": "node scripts/check-motion.mjs"
+    "check:ui": "node scripts/check-workbench.mjs"
   },
   "dependencies": {
     "@angular/common": "^21.2.22",

@@ -264,14 +264,11 @@ Validação manual recomendada:
 
 Os materiais em `docs/assets/` foram gerados a partir do app:
 
-- `demo-produtos-fluxo-simples.webm`: vídeo demonstrativo do fluxo simples completo com `produtos.csv`.
 - `01-upload.png`: tela inicial com mensagem de processamento local.
 - `02-simple-sql.png`: SQL simples gerado a partir de `departamentos.csv`.
 - `03-parent-child-config.png`: configuração pai/filha de `dirbi.csv`.
-- `04-external-fk.png`: relacionamento entre `dirbi.csv` e `classificacoes-tributarias.csv`.
-- `05-validation-error.png`: erro bloqueante preservando o último SQL válido.
 
-Para regravar a demonstração automatizada a qualquer momento:
+Para gerar uma demonstração automatizada:
 
 ```bash
 npm run record:demo
