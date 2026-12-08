@@ -1,0 +1,5 @@
+competencia,conta_codigo,plano_codigo,plano_nome,item_codigo,valor_cobranca,recorrente
+2026-01,ORG-1001,PRO,Plano Profissional,LICENCA_BASE,299.90,1
+2026-01,ORG-1001,PRO,Plano Profissional,USUARIOS_EXTRAS,149.50,1
+2026-01,ORG-1001,ENTERPRISE,Plano Corporativo,ARMAZENAMENTO,89.00,0
+2026-02,ORG-1001,PRO,Plano Profissional,LICENCA_BASE,299.90,1

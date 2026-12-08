@@ -2,7 +2,7 @@
   "name": "csv-to-sql-converter",
   "private": true,
   "version": "1.0.0",
-  "description": "Projeto de estudo em Angular zoneless para converter arquivos CSV em scripts SQL no navegador.",
+  "description": "Aplicação web em Angular zoneless para converter arquivos CSV em scripts SQL relacionais 100% no navegador.",
   "license": "MIT",
   "repository": {
     "type": "git",

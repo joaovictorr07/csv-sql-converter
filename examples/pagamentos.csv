@@ -1,0 +1,4 @@
+codigo_pedido,metodo_pagamento,parcelas,valor_pago,aprovado
+PED-1001,PIX,1,608.90,1
+PED-1002,CARTAO_CREDITO,3,2118.90,1
+PED-1003,BOLETO,1,837.00,0

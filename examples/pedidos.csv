@@ -1,0 +1,6 @@
+codigo_pedido,cliente_email,data_pedido,status,sku,produto,quantidade,valor_unitario,em_promocao
+PED-1001,ana.silva@empresa.com,2026-11-10,PAGO,TEC-01,Teclado Mecanico,1,349.90,0
+PED-1001,ana.silva@empresa.com,2026-11-10,PAGO,MOU-02,Mouse Sem Fio,2,129.50,1
+PED-1002,bruno.costa@empresa.com,2026-11-11,PAGO,MON-03,Monitor 27 4K,1,1899.00,1
+PED-1002,bruno.costa@empresa.com,2026-11-11,PAGO,SUP-04,Suporte Articulado,1,219.90,0
+PED-1003,carla.mendes@empresa.com,2026-11-12,PENDENTE,HDS-05,Headset USB-C,3,279.00,0

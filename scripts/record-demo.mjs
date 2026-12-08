@@ -1,26 +1,14 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-
-const execFileAsync = promisify(execFile);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const videoOutputDir = path.join(rootDir, 'docs', 'assets');
-const ffmpegPath = path.join(
-  process.env.USERPROFILE || 'C:\\Users\\User',
-  'AppData',
-  'Local',
-  'ms-playwright',
-  'ffmpeg-1013',
-  'ffmpeg-win64.exe'
-);
 
 if (!fs.existsSync(videoOutputDir)) {
   fs.mkdirSync(videoOutputDir, { recursive: true });

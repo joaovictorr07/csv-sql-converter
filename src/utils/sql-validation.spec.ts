@@ -20,9 +20,9 @@ describe('validateSelectedTablesPreflight', () => {
 
   it('blocks same-file child generation without a configured fk column', () => {
     const table = createTableFixture({
-      sqlTableName: 'dirbi',
+      sqlTableName: 'assinaturas',
       hasChildInSameFile: true,
-      childSqlTableName: 'dirbi_itens',
+      childSqlTableName: 'assinatura_cobrancas',
       relationshipTargetMode: 'auto-increment',
       autoIncrementId: {
         enabled: true,

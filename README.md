@@ -1,25 +1,28 @@
 # CSV SQL Converter
 
-Aplicação web em Angular para transformar arquivos CSV em scripts SQL. O projeto roda 100% no navegador, não possui backend e não envia os CSVs para servidor.
+[![Live Demo](https://img.shields.io/badge/Demo%20ao%20vivo-csv--sql--converter.vercel.app-4f46e5?logo=vercel&logoColor=white)](https://csv-sql-converter.vercel.app/)
+[![CI](https://github.com/joaovictorr07/csv-sql-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/joaovictorr07/csv-sql-converter/actions/workflows/ci.yml)
+![Angular 21 Zoneless](https://img.shields.io/badge/Angular-21%20Zoneless-dd0031?logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-O objetivo é demonstrar um fluxo de conversão configurável, incluindo geração SQL simples e relacional, com validações para evitar scripts inconsistentes.
+**Acesse a aplicação no ar:** [csv-sql-converter.vercel.app](https://csv-sql-converter.vercel.app/)
+
+Aplicação web em Angular 21 (zoneless) para transformar arquivos CSV em scripts SQL relacionais. O projeto roda **100% no navegador**, não possui backend e não envia os CSVs para servidores externos.
+
+O objetivo é oferecer um fluxo configurável em 3 etapas (**Importação → Configuração → Resultado SQL**) para gerar scripts `CREATE TABLE`, `INSERT`, `UPDATE` e `DELETE` com tipagem, relacionamentos pai/filho, FKs entre arquivos e validações bloqueantes contra scripts inconsistentes.
 
 ## Destaques
 
-- Processamento 100% client-side.
-- Upload de múltiplos arquivos CSV.
-- Configuração de delimitador por arquivo.
-- Normalização e edição de nomes de tabelas e colunas.
-- Seleção de colunas incluídas no SQL.
-- Tipagem por coluna: texto, inteiro, decimal e booleano.
-- Tratamento configurável de booleanos.
-- Geração de `INSERT`, `UPDATE` e `DELETE`.
-- Suporte a PK simples e composta.
-- Suporte a ID incremental automático.
-- Suporte a tabela pai/filha no mesmo CSV.
-- Suporte a FK entre arquivos CSV diferentes.
-- Validações para bloquear SQL inválido ou inconsistente.
-- Geração SQL em Web Worker para não concentrar o trabalho pesado na thread principal.
+- **Processamento 100% client-side**: privacidade total sem backend ou envio de dados para terceiros.
+- **Fluxo guiado em 3 etapas**: Importação, Configuração e Resultado SQL com navegação por teclado e foco gerenciado.
+- **Upload de múltiplos CSVs**: arraste e solte ou selecione vários arquivos com detecção automática e configuração de delimitador por arquivo.
+- **Mapeamento e tipagem de colunas**: renomeação/normalização de identificadores SQL, seleção de colunas e tipagem (`texto`, `inteiro`, `decimal` e `booleano`) com tratamento configurável de booleanos.
+- **Geração de DDL e DML**: suporte a `CREATE TABLE IF NOT EXISTS` (isolado ou combinado antes do `INSERT`, ordenando pais antes de filhos), `INSERT`, `UPDATE` e `DELETE`.
+- **Chaves e relacionamentos**: PK simples ou composta, ID incremental automático, tabela pai/filha a partir do mesmo CSV e FK entre arquivos CSV diferentes.
+- **Validações em duas camadas**: preflight antes da geração e validação linha a linha com bloqueio de inconsistências preservando o último SQL válido.
+- **Web Worker dedicado**: geração SQL executada em segundo plano sem travar a thread principal, com métricas de linhas, tamanho do script e tempo de execução.
+- **Exportação e UX**: cópia para a área de transferência, download direto de arquivo `.sql`, suporte a idiomas (**PT-BR / EN**), **tema claro/escuro** e respeito a `prefers-reduced-motion`.
 
 ## Privacidade E Execução Local
 
@@ -29,32 +32,38 @@ Essa decisão simplifica o deploy e preserva a privacidade dos dados usados na d
 
 ## Demonstração Rápida
 
+![Demonstração do fluxo relacional de pedidos e itens](docs/assets/demo-pedidos.gif)
+
+Arquivos prontos para teste em `examples/`:
+
 - [`produtos.csv`](examples/produtos.csv): fluxo simples completo com delimitador `;`, decimais, inteiros, booleanos e chave primária.
 - [`departamentos.csv`](examples/departamentos.csv): geração SQL simples mínima.
-- [`dirbi.csv`](examples/dirbi.csv): tabela pai e filha a partir do mesmo CSV.
-- [`classificacoes-tributarias.csv`](examples/classificacoes-tributarias.csv): FK entre arquivos.
-- [`classificacoes-tributarias-invalido.csv`](examples/classificacoes-tributarias-invalido.csv): validação bloqueante de relacionamento.
+- [`pedidos.csv`](examples/pedidos.csv): tabela pai (`pedidos`) e filha (`itens_pedido`) a partir do mesmo CSV com deduplicação lógica, ID incremental e tipagem completa.
+- [`pagamentos.csv`](examples/pagamentos.csv): tabela filha externa relacionada a `pedidos.csv` via `codigo_pedido` (FK entre arquivos diferentes).
+- [`assinaturas.csv`](examples/assinaturas.csv): tabela pai e filha a partir do mesmo CSV com PK composta.
+- [`descontos-assinatura.csv`](examples/descontos-assinatura.csv): FK entre arquivos com PK composta (`assinaturas.csv`).
+- [`descontos-assinatura-invalido.csv`](examples/descontos-assinatura-invalido.csv): validação bloqueante de relacionamento.
 
 ![Tela inicial com processamento local](docs/assets/01-upload.png)
 
 Roteiro sugerido:
 
-1. Rode o projeto e abra `http://localhost:3000`.
+1. Acesse [csv-sql-converter.vercel.app](https://csv-sql-converter.vercel.app/) (ou rode localmente em `http://localhost:3000`).
 2. Importe `examples/departamentos.csv`.
 3. Gere SQL com a configuração padrão para demonstrar o fluxo simples.
-4. Importe `examples/dirbi.csv`.
-5. Configure a tabela principal como `dirbi_beneficios`.
-6. Selecione a PK composta com `periodo`, `cnpj` e `beneficio_codigo`.
+4. Importe `examples/assinaturas.csv`.
+5. Confirme a tabela principal como `assinaturas`.
+6. Selecione a PK composta com `competencia`, `conta_codigo` e `plano_codigo`.
 7. Habilite o ID automático com coluna `id`.
 8. Ative "Gerar tabela filha a partir deste mesmo CSV".
-9. Configure a tabela filha como `dirbi_receitas`.
-10. Inclua na filha as colunas `receita_codigo`, `receita_valor` e `ativo`.
+9. Configure a tabela filha como `assinatura_cobrancas` e a FK como `assinatura_id`.
+10. Inclua na filha as colunas `item_codigo`, `valor_cobranca` e `recorrente`.
 11. Gere SQL para demonstrar filhos referenciando o pai pelo ID incremental.
-12. Importe `examples/classificacoes-tributarias.csv`.
-13. Configure a tabela como filha externa de `dirbi.csv`.
-14. Mapeie `periodo`, `cnpj` e `beneficio_codigo` para a chave lógica do pai.
+12. Importe `examples/descontos-assinatura.csv`.
+13. Configure a tabela como filha externa de `assinaturas.csv`.
+14. Mapeie `competencia`, `conta_codigo` e `plano_codigo` para a chave lógica do pai.
 15. Gere SQL para demonstrar FK entre arquivos.
-16. Repita com `examples/classificacoes-tributarias-invalido.csv` para mostrar a validação bloqueando uma chave sem registro pai correspondente.
+16. Repita com `examples/descontos-assinatura-invalido.csv` para mostrar a validação bloqueando uma chave sem registro pai correspondente.
 
 ![SQL simples gerado](docs/assets/02-simple-sql.png)
 
@@ -86,45 +95,62 @@ Configuração recomendada:
 - Tipo de `ativo`: booleano.
 - Tratamento booleano: `TRUE/FALSE` ou numérico, conforme o SQL desejado.
 
-### Tabela Pai E Filha No Mesmo CSV
+### Pedidos e Itens de Pedido (Pai/Filha no mesmo CSV + FK externa)
 
-Use `dirbi.csv` quando uma linha do CSV contém dados de duas entidades: a entidade principal do benefício e a entidade filha de receitas vinculadas.
+Use `pedidos.csv` (e opcionalmente `pagamentos.csv`) para demonstrar o fluxo relacional completo com um domínio de e-commerce simples de acompanhar:
+
+1. **Pai/filha no mesmo CSV (`pedidos.csv`)**:
+   - Tabela principal: `pedidos` (mantenha `codigo_pedido`, `cliente_email`, `data_pedido`, `status` e desmarque as colunas de item).
+   - PK de agrupamento: `codigo_pedido`.
+   - ID automático: habilitado, coluna `id`, início em `1`.
+   - Tratamento booleano: `TRUE/FALSE`.
+   - Tabela filha: `itens_pedido`, FK `pedido_id` apontando para o ID automático do pai.
+   - Colunas da filha: `sku`, `produto`, `quantidade` (inteiro), `valor_unitario` (decimal) e `em_promocao` (booleano).
+   - Opcional: marque **Incluir CREATE TABLE antes do INSERT** para emitir o DDL (`PRIMARY KEY` e `FOREIGN KEY`) seguido dos `INSERT` deduplicados.
+2. **FK entre arquivos diferentes (`pagamentos.csv` → `pedidos.csv`)**:
+   - Importe `pagamentos.csv` junto com `pedidos.csv`.
+   - Em `pagamentos`, configure **Relacionar com tabela pai de outro CSV** selecionando `pedidos` e mapeando `codigo_pedido` -> `codigo_pedido`.
+   - Defina a FK como `pedido_id` e configure os tipos: `parcelas` (inteiro), `valor_pago` (decimal) e `aprovado` (booleano).
+
+### Tabela Pai E Filha No Mesmo CSV (PK Composta)
+
+Use `assinaturas.csv` quando uma linha do CSV contém dados de duas entidades: a entidade principal da assinatura por competência/conta/plano e a entidade filha de cobranças vinculadas.
 
 Configuração recomendada:
 
-- Tabela principal: `dirbi_beneficios`.
-- PK composta: `periodo`, `cnpj`, `beneficio_codigo`.
+- Tabela principal: `assinaturas`.
+- PK composta: `competencia`, `conta_codigo`, `plano_codigo`.
 - ID automático: habilitado, coluna `id`, início em `1`.
-- Tabela filha: `dirbi_receitas`.
-- FK da filha: `dirbi_beneficio_id`.
-- Colunas da filha: `receita_codigo`, `receita_valor`, `ativo`.
-- Tipos: `receita_valor` como decimal e `ativo` como booleano.
+- Tabela filha: `assinatura_cobrancas`.
+- FK da filha: `assinatura_id`.
+- Colunas da filha: `item_codigo`, `valor_cobranca`, `recorrente`.
+- Tipos: `valor_cobranca` como decimal e `recorrente` como booleano.
 
 Esse fluxo demonstra deduplicação lógica do pai e geração de registros filhos apontando para o pai gerado.
 
 ### FK Entre Arquivos Diferentes
 
-Use `classificacoes-tributarias.csv` como tabela filha externa de `dirbi.csv`.
+Use `descontos-assinatura.csv` como tabela filha externa de `assinaturas.csv`.
 
 Configuração recomendada:
 
-- Tabela filha: `classificacoes_tributarias`.
-- Tabela pai: `dirbi.csv`.
+- Tabela filha: `descontos_assinatura`.
+- Tabela pai: `assinaturas.csv`.
 - Mapeamento da chave lógica:
-  - `periodo` -> `periodo`
-  - `cnpj` -> `cnpj`
-  - `beneficio_codigo` -> `beneficio_codigo`
+  - `competencia` -> `competencia`
+  - `conta_codigo` -> `conta_codigo`
+  - `plano_codigo` -> `plano_codigo`
 - Destino da referência: ID automático do pai ou PK selecionada do pai, conforme a demo.
 
 Esse fluxo demonstra que a geração pode resolver relacionamentos entre arquivos diferentes antes de montar os `INSERT`.
 
 ### Validação Bloqueante
 
-Use `classificacoes-tributarias-invalido.csv` para demonstrar erro de relacionamento. O arquivo contém uma chave que não existe no pai, então a geração deve ser bloqueada e o painel de erros deve indicar que não foi possível encontrar o registro pai.
+Use `descontos-assinatura-invalido.csv` para demonstrar erro de relacionamento. O arquivo contém uma chave que não existe no pai, então a geração deve ser bloqueada e o painel de erros deve indicar que não foi possível encontrar o registro pai.
 
 ## Angular Zoneless
 
-O projeto usa Angular 21, standalone components, Signals e detecção de mudanças sem Zone.js. Embora o modo zoneless já seja o padrão para novas aplicações no Angular 21, o bootstrap mantém `provideZonelessChangeDetection()` explícito para deixar a decisão arquitetural visível no projeto de estudo.
+O projeto usa Angular 21, standalone components, Signals e detecção de mudanças sem Zone.js. Embora o modo zoneless já seja o padrão para novas aplicações no Angular 21, o bootstrap mantém `provideZonelessChangeDetection()` explícito para deixar a decisão arquitetural visível no código.
 
 O `zone.js` não faz parte das dependências, dos polyfills ou dos testes. Todos os componentes usam `ChangeDetectionStrategy.OnPush` e notificam mudanças por mecanismos reconhecidos pelo Angular:
 
@@ -145,14 +171,16 @@ Referências oficiais:
 
 Camadas principais:
 
-- `AppComponent`: shell da aplicação.
-- `UploadComponent`: entrada de arquivos CSV.
-- `TableConfigComponent`: configuração de tabela, colunas, tipos, PKs e relacionamentos.
-- `StoreService`: coordenação do estado da aplicação.
+- `AppComponent`: shell da aplicação, coordenação de etapas e gerenciamento de foco acessível.
+- `PipelineHeaderComponent`: barra de progresso das 3 etapas e indicador visual do estado da transformação.
+- `UploadComponent`: entrada de arquivos CSV via drag-and-drop ou seletor local.
+- `TableConfigComponent`: configuração por arquivo (nome SQL, delimitador, colunas, tipos, PKs, ID automático e relacionamentos).
+- `SqlOutputComponent`: visualização do script gerado, alternância de operação (`INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`), cópia, exportação `.sql` e métricas.
+- `GenerationIssuesComponent` e `AppLoadingOverlayComponent`: painel de erros/alertas de validação e overlay acessível para gerações mais longas.
+- `StoreService`, `PipelineStepService`, `I18nService`, `ThemeService` e `LoadingService`: estado reativo baseado em Angular Signals.
 - `SqlGenerationService`: ponte entre a UI e o Web Worker.
-- `sql-generation.worker.ts`: execução da geração em background.
-- `sql-generation.ts`: lógica pura de montagem e validação de SQL.
-- `sql-validation.ts`: validações de preflight antes de chamar o worker.
+- `sql-generation.worker.ts`: execução da geração SQL em background.
+- `sql-generation.ts` e `sql-validation.ts`: funções puras de preflight, montagem de DDL/DML e validação linha a linha.
 
 Fluxo resumido:
 
@@ -264,9 +292,10 @@ Validação manual recomendada:
 
 Os materiais em `docs/assets/` foram gerados a partir do app:
 
+- `demo-pedidos.gif`: demonstração animada completa com `pedidos.csv` (pai/filha, `CREATE TABLE` + `INSERT`, tema escuro e i18n).
 - `01-upload.png`: tela inicial com mensagem de processamento local.
 - `02-simple-sql.png`: SQL simples gerado a partir de `departamentos.csv`.
-- `03-parent-child-config.png`: configuração pai/filha de `dirbi.csv`.
+- `03-parent-child-config.png`: configuração pai/filha de `assinaturas.csv`.
 
 Para gerar uma demonstração automatizada:
 
